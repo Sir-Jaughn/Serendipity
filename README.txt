@@ -1,6 +1,6 @@
 SERENDIPITY - CORPS OF WAR
 
-A standalone 2D real-time tactical battle prototype with online 1v1 to 4v4.
+A standalone 3D real-time tactical battle prototype with online 1v1 to 4v4.
 
 PLAY LOCALLY
 Double-click "Launch Serendipity.bat". Node.js must be installed.
@@ -34,7 +34,10 @@ The commander has no combat HP and is an abstract untargetable marker.
 Only Volley Fire, Rally the Line and Canister Shot are manual abilities.
 Other class abilities are automatic. Wagons automatically service nearby allies.
 Routed units withdraw permanently; victory ignores unarmed wagons.
-No campaign, save game, weather or 3D simulation is included.
+No campaign, save game or weather simulation is included.
+Troop figures are animated visual representations of regiment HP.
+Scroll to zoom, middle-drag to pan, Alt-drag or Q/E to rotate.
+Double-click a regiment to focus. Use Overview, minimap and Performance controls.
 No Master of Command code, executable, or artwork is used by this game.
 
 FILES

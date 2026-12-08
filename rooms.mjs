@@ -16,7 +16,7 @@ export function createMatch(players){
   const teamUnits=b.units.filter(u=>u.team===team);let index=0;
   teams[team].forEach((p,lane)=>{
    const laneHeight=54/teams[team].length,top=3+lane*laneHeight;
-   p.army.forEach((kind,i)=>{const u=teamUnits[index++];u.owner=p.id;u.ownerName=p.name;u.corpsNumber=i+1;u.y=top+laneHeight*(i+.5)/p.army.length;u.x=team?(isGunKind(kind)?92:isWagon({kind})?94:78+i%2*3):(isGunKind(kind)?8:isWagon({kind})?6:22-i%2*3);});
+   p.army.forEach((kind,i)=>{const u=teamUnits[index++];u.owner=p.id;u.ownerName=p.name;u.corpsNumber=i+1;u.y=top+laneHeight*((i%4)+.5)/4;const west=isGunKind(kind)?8:isWagon({kind})?6:22-Math.floor(i/4)*5;u.x=team?100-west:west;});
    b.playerCommanders.push({owner:p.id,team,x:team?86:14,y:top+laneHeight/2,name:p.name});
   });
  }

@@ -1,6 +1,10 @@
 # Serendipity: Corps of War
 
-A standalone 2D tactical battle prototype with solo skirmishes and **1v1, 2v2, 3v3, or 4v4 online battles**. Each player commands a separate corps: up to ten military units plus a commander. A full 4v4 match can contain 80 military units and eight commanders.
+A standalone 3D tactical battle prototype with solo skirmishes and **1v1, 2v2, 3v3, or 4v4 online battles**. Each player commands a separate corps: up to ten military units plus a commander. A full 4v4 match can contain 80 military units and eight commanders.
+
+The WebGL battlefield displays individual infantry, mounted cavalry, cannon batteries with crews, support wagons, standards, shadows and firing smoke. Troops form visible lines, columns, squares or open order. Figures represent regiment strength rather than independently simulated soldiers: a full infantry regiment displays 48 figures and full cavalry 18. They disappear proportionally as HP falls. Combat, unit ownership and networking still run at regiment level.
+
+The HUD floats over the full field. Unit details appear only when selected; the minimap and camera controls remain accessible. Graphics and models are original procedural geometry, with locally bundled Three.js. A WebGL 2 capable browser is required.
 
 ## Run
 
@@ -61,13 +65,15 @@ References: [Node deployment](https://render.com/docs/deploy-node-express-app), 
 - `M` move, `A` attack, `C` charge, `H` hold, `R` withdraw, `V` ability, `F` formation, `Escape` cancel.
 - Solo only: `Space` pauses; `1`, `2`, `3` set speed. Online speed and pause are server controlled.
 - Select your commander flag to move its command aura. Your units appear blue, teammates green, and enemies red.
+- Scroll to zoom. Middle-drag or arrow keys pan; Alt-drag or Q/E rotates. Double-click a regiment or use Focus to inspect it. Overview fits the field; Reset view restores the default camera. Click the minimap to recenter.
+- Labels toggles unit names. Performance quality disables shadows and lowers resolution for slower graphics hardware.
 - The in-game **Field manual** documents class abilities and prototype rules.
 
 ## Roster and rules
 
 The 13 classes, base stats, original-block corps conversion rule, wagon stock and class perks follow the user-supplied *Corps System: Expanded Illustrated Roster* (nine pages). Converted blocks use the smaller of their original allocation and destination capacity: full infantry has ten slots, full cavalry eight, and full artillery/support six. Wagons share artillery capacity. No chained conversions, partial conversions or refilling lost slots.
 
-The supplied roster labels most non-HP values as playtest proposals. Added command auras, fatigue, terrain, formations, flanking, fire obstruction, charge interruption and victory rules are documented in the Field manual. The commander is an untargetable marker because commander HP is undefined. No campaign, weather simulation or 3D engine is included.
+The supplied roster labels most non-HP values as playtest proposals. Added command auras, fatigue, terrain, formations, flanking, fire obstruction, charge interruption and victory rules are documented in the Field manual. The commander is an untargetable marker because commander HP is undefined. No campaign or weather simulation is included. Multiplayer deployment uses a grid within each commander's lane to give visible formations room.
 
 Portraits were extracted from the supplied roster. Source rights remain with their owners; review them before distributing artwork publicly. No Master of Command code, executable or artwork is included.
 
@@ -76,15 +82,20 @@ Portraits were extracted from the supplied roster. Source rights remain with the
 ```sh
 npm run check
 npm test
+npm run build
 ```
 
-Checks cover solo mechanics, corps validation, eight-player limits, ready checks, ownership, both teams, deployment restrictions, host migration, reconnect, victory/rematch, room expiry, and eight real WebSocket clients.
+Checks cover solo mechanics, corps validation, eight-player limits, ready checks, ownership, both teams, deployment restrictions, host migration, reconnect, victory/rematch, room expiry, eight real WebSocket clients, camera projection/picking and geometry for every 3D unit class. The build command bundles Three.js locally; the committed vendor bundle lets a production server start without development dependencies. Three.js's MIT license is included in `dist/vendor/THREE-LICENSE.txt`.
 
 | File | Purpose |
 | --- | --- |
 | `dist/data.mjs` | Roster, presets, capacity, terrain |
 | `dist/engine.mjs` | Shared combat simulation |
 | `dist/app.mjs` | Canvas renderer and controls |
+| `dist/battlefield.mjs` | WebGL scene, animated formations, camera, terrain, smoke and minimap |
+| `dist/fieldmath.mjs` | Shared terrain and visual formation calculations |
+| `dist/battlefield.css` | Full-screen battle HUD |
+| `fieldmath.test.mjs` | Camera, formation and model geometry checks |
 | `dist/multiplayer.mjs` | Browser transport and reconnect |
 | `rooms.mjs` | Lobby, command validation and ownership |
 | `server.mjs` | HTTP/WebSocket server and simulation loop |

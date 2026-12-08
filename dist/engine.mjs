@@ -46,7 +46,7 @@ export function ability(b,u){
  const state=abilityStatus(b,u),a=ABILITIES[u.kind];if(state.disabled)return false;
  if(u.kind==='light'){u.skirmish=!u.skirmish;if(u.skirmish){u.formation='open';u.combatMode='ranged';u.fireAtWill=true;}log(b,'Skirmish '+(u.skirmish?'enabled.':'disabled.'));return true;}
  if(u.kind==='line'){u.volley=true;return true;}
- if(u.kind==='grenadier'){const v=state.enemy,duration=.9;u.grenades--;b.projectiles.push({source:u.id,target:v.id,x:u.x,y:u.y,x2:v.x,y2:v.y,remaining:duration,duration,power:22,morale:16,hit:true,kind:'grenade'});b.effects.push({id:++b.effectSerial,type:'grenade',source:u.id,x:u.x,y:u.y,x2:v.x,y2:v.y,ttl:duration});}
+ if(u.kind==='grenadier'){const v=state.enemy,duration=.9;u.grenades--;b.projectiles.push({id:(b.projectileSerial=(b.projectileSerial??0)+1),source:u.id,target:v.id,x:u.x,y:u.y,x2:v.x,y2:v.y,remaining:duration,duration,power:22,morale:16,hit:true,kind:'grenade'});b.effects.push({id:++b.effectSerial,type:'grenade',source:u.id,x:u.x,y:u.y,x2:v.x,y2:v.y,ttl:duration});}
  else if(u.kind==='guard')state.allies.filter(v=>v.morale<CLASSES[v.kind].morale).sort((v,w)=>v.morale/CLASSES[v.kind].morale-w.morale/CLASSES[w.kind].morale).slice(0,2).forEach(v=>v.morale=Math.min(CLASSES[v.kind].morale,v.morale+10));
  else if(['hussar','cuirassier','lancer'].includes(u.kind)){u.specialUntil=b.time+10;u.stamina-=15;}
  else if(u.kind==='carabiner')u.specialUntil=b.time+12;
@@ -59,6 +59,7 @@ export function damage(b,a,v,hp,morale,type='melee'){
  if(v.hp<=0)return;
  const s=CLASSES[v.kind];let m=1;
  if(type==='shot'&&terrainOnMap(v.x,v.y,b.mapId)==='forest')m*=.75;
+ if(type==='shot'&&terrainOnMap(v.x,v.y,b.mapId)==='fort')m*=.8;
  if(type==='shot'&&terrainOnMap(v.x,v.y,b.mapId)==='ridge')m*=.9;
  if(type==='splash'&&(v.kind==='light'||v.formation==='open'))m*=.75;
  if(type==='charge'&&(v.kind==='light'||v.formation==='open'))m*=1.25;
@@ -71,7 +72,7 @@ export function damage(b,a,v,hp,morale,type='melee'){
  if(type==='charge'&&v.kind==='guard'&&!v.moving&&CLASSES[a.kind].category==='cavalry')mm*=.65;
  if(inCommand(b,v))mm*=.85;
  if(type==='shot'&&b.buildings?.some(h=>distance(h,v)<5))m*=.8;mm*=1+(1-v.hp/s.hp)*.8+(v.stamina<25?.7:0);if(type==='shot')mm*=2.4;if(type==='charge'&&v.formation==='square')mm*=.6;if(type==='charge')mm*=1.8;
- const dealt=Math.max(0,Math.round(hp*m*(1-s.armor)));const lost=Math.min(12,Math.ceil(establishment(v.kind)*Math.min(v.hp,dealt)/s.hp));for(let i=0;i<lost;i++){const n=(b.effectSerial+i)*2.399;const radius=formationFootprint(v).halfWidth*.8;b.corpses??=[];b.corpses.push({kind:v.kind,team:v.team,nation:v.nation,x:v.x-Math.sin(v.angle)*Math.cos(n)*radius+Math.cos(v.angle)*Math.sin(n),y:v.y+Math.cos(v.angle)*Math.cos(n)*radius+Math.sin(v.angle)*Math.sin(n),angle:n,born:b.time});}if(b.corpses.length>500)b.corpses.splice(0,b.corpses.length-500);
+ const dealt=Math.max(0,Math.round(hp*m*(1-s.armor)));const lost=Math.min(12,Math.ceil(establishment(v.kind)*Math.min(v.hp,dealt)/s.hp));for(let i=0;i<lost;i++){const n=(b.effectSerial+i)*2.399;const radius=formationFootprint(v).halfWidth*.8;b.corpses??=[];b.corpses.push({id:(b.corpseSerial=(b.corpseSerial??0)+1),kind:v.kind,team:v.team,nation:v.nation,x:v.x-Math.sin(v.angle)*Math.cos(n)*radius+Math.cos(v.angle)*Math.sin(n),y:v.y+Math.cos(v.angle)*Math.cos(n)*radius+Math.sin(v.angle)*Math.sin(n),angle:n,born:b.time});}if(b.corpses.length>500)b.corpses.splice(0,b.corpses.length-500);
  v.hp=Math.max(0,v.hp-dealt);v.morale=Math.max(0,v.morale-(morale+dealt*.22)*mm);
  b.effects.push({id:++b.effectSerial,type:'hit',x:v.x,y:v.y,value:dealt,ttl:.85});
  if(v.routed){v.shaken=(v.shaken??0)+dealt;if(v.shaken>25){v.shattered=true;v.escaped=true;log(b,s.name+' has shattered.');}}
@@ -103,7 +104,7 @@ function shoot(b,u,v){u.lastShot=b.time;
  const empowered=!!u.powerShot;if(empowered){power*=1.5;u.powerShot=false;}const chance=shotAccuracy(u,v),hit=random(b)<chance;
  const ex=v.x+(hit?0:(random(b)-.5)*10),ey=v.y+(hit?0:(random(b)-.5)*10);
  const flight=Math.max(.18,Math.min(2.5,distance(u,v)/(isGun(u)?32:85)));
- b.projectiles??=[];b.projectiles.push({source:u.id,target:v.id,x:u.x,y:u.y,x2:ex,y2:ey,remaining:flight,duration:flight,power,morale:5+extra,hit,kind:u.kind,empowered});
+ b.projectiles??=[];b.projectiles.push({id:(b.projectileSerial=(b.projectileSerial??0)+1),source:u.id,target:v.id,x:u.x,y:u.y,x2:ex,y2:ey,remaining:flight,duration:flight,power,morale:5+extra,hit,kind:u.kind,empowered});
  if(!hit)b.misses=(b.misses??0)+1;u.ammo--;u.reload=s.reload*(u.fireMode==='section'?.5:1)*(u.kind==='carabiner'&&u.specialUntil>b.time?.65:1);b.shots++;
  b.effects.push({id:++b.effectSerial,source:u.id,type:isGun(u)?'cannon':'shot',x:u.x,y:u.y,x2:ex,y2:ey,hit,duration:flight,ttl:Math.max(.5,flight),indirect:u.kind==='howitzer'});
 
@@ -118,12 +119,12 @@ function support(b,u,dt){
 }
 function move(u,p,dt,speed=1,mapId='hills'){
  const d=distance(u,p);if(d<.18){u.moving=false;return true;}
- const s=CLASSES[u.kind],terrain=terrainOnMap(u.x,u.y,mapId),terrainMod=terrain==='forest'?.65:terrain==='mud'?.5:1;
+ const s=CLASSES[u.kind],terrain=terrainOnMap(u.x,u.y,mapId),terrainMod=terrain==='forest'?.65:terrain==='mud'?.5:terrain==='water'?.3:terrain==='farm'?.8:terrain==='road'?1.15:1;
  let pace=s.speed*.2*terrainMod*speed*(u.running&&u.stamina>10?1.5:1)*(u.kind==='hussar'&&u.specialUntil>0?1.3:1)*(u.stamina<10?.55:u.stamina<25?.75:1)*(u.formation==='column'?1.2:u.formation==='square'?.55:u.formation==='open'?1.1:1);
  if(u.kind==='light'&&u.order==='attack'&&!u.skirmish)pace*=.5;
  const obstacle=buildingsFor(mapId).find(h=>{const dx=p.x-u.x,dy=p.y-u.y,len=dx*dx+dy*dy,t=clamp(((h.x-u.x)*dx+(h.y-u.y)*dy)/Math.max(.001,len),0,1);return t>0&&t<1&&Math.abs(u.x+t*dx-h.x)<h.rx+1&&Math.abs(u.y+t*dy-h.y)<h.ry+1;});
  if(obstacle&&distance(u,obstacle)<10){p={x:obstacle.x+(u.x<obstacle.x?-1:1)*(obstacle.rx+2.5),y:obstacle.y+(p.y<obstacle.y?-1:1)*(obstacle.ry+2.5)};}
- const step=Math.min(d,pace*dt);const travel=Math.atan2(p.y-u.y,p.x-u.x);if(!u.keepFacing)u.angle=travel;u.x+=Math.cos(travel)*step;u.y+=Math.sin(travel)*step;u.moving=true;return false;
+ const step=Math.min(d,pace*dt);const travel=Math.atan2(p.y-u.y,p.x-u.x);if(!u.keepFacing)u.angle=travel;u.actualSpeed=step/Math.max(.001,dt);u.distanceTravelled=(u.distanceTravelled??0)+step;u.x+=Math.cos(travel)*step;u.y+=Math.sin(travel)*step;u.moving=true;return false;
 }
 function ai(b,u,enemies){
  if(!enemies.length)return;

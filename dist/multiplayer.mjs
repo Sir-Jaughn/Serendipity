@@ -1,25 +1,26 @@
+import {applyRoomDelta} from './wire.mjs';
 import {FIELD} from './data.mjs';
 // Room transport only: battle simulation and command authorization run on the server.
 export class Multiplayer{
- constructor(onChange,onError){this.onChange=onChange;this.onError=onError;this.socket=null;this.room=null;this.id=null;this.token=null;this.code=null;this.base=null;this.connected=false;this.retry=0;this.intent=null;this.stopped=true;this.timer=null;}
+ constructor(onChange,onError){this.onChange=onChange;this.onError=onError;this.socket=null;this.room=null;this.id=null;this.token=null;this.code=null;this.base=null;this.connected=false;this.retry=0;this.intent=null;this.stopped=true;this.timer=null;this.seq=0;this.stats={receivedBytes:0,sentBytes:0,latency:0};}
  get player(){return this.room?.players.find(p=>p.id===this.id);}
  get inMatch(){return !!this.room?.battle;}
  saved(){try{return JSON.parse(sessionStorage.getItem('serendipity-seat')||'null');}catch{return null;}}
  save(){try{sessionStorage.setItem('serendipity-seat',JSON.stringify({base:this.base,code:this.code,token:this.token,id:this.id}));}catch{}}
  forget(){try{sessionStorage.removeItem('serendipity-seat');}catch{}}
  async connect(base,intent){
-  this.stop();let url;try{url=new URL(base||location.origin);}catch{throw new Error('Enter a valid multiplayer server URL.');}
+  this.stop();if(intent.type!=='resume'){this.room=null;this.id=null;this.token=null;this.code=null;}this.seq=0;let url;try{url=new URL(base||location.origin);}catch{throw new Error('Enter a valid multiplayer server URL.');}
   if(!['http:','https:'].includes(url.protocol)||url.username||url.password||url.pathname!=='/'||url.search||url.hash)throw new Error('Use a server origin such as https://your-game.onrender.com.');
   if(location.protocol==='https:'&&url.protocol!=='https:')throw new Error('This page needs an HTTPS multiplayer server.');
   this.base=url.origin;this.intent=intent;this.stopped=false;this.open();
  }
  open(){
   if(this.stopped)return;const ws=new WebSocket(this.base.replace(/^http/,'ws')+'/ws');this.socket=ws;
-  ws.onopen=()=>{if(ws!==this.socket)return;this.connected=true;this.retry=0;this.handshaking=true;ws.send(JSON.stringify({...(this.token?{type:'resume',code:this.code,token:this.token}:this.intent),protocol:FIELD.protocol}));this.onChange(this);};
+  ws.onopen=()=>{if(ws!==this.socket)return;this.connected=true;this.handshaking=true;this.seq=0;ws.send(JSON.stringify({...(this.token?{type:'resume',code:this.code,token:this.token}:this.intent),protocol:FIELD.protocol}));this.onChange(this);};
   ws.onmessage=e=>{
-   if(ws!==this.socket)return;let msg;try{msg=JSON.parse(e.data);}catch{return;}
+   if(ws!==this.socket)return;this.stats.receivedBytes+=new TextEncoder().encode(e.data).length;let msg;try{msg=JSON.parse(e.data);}catch{return;}
    if(msg.type==='welcome'){this.handshaking=false;this.id=msg.id;this.token=msg.token;this.code=msg.code;this.save();}
-   else if(msg.type==='state')this.room=msg.room;
+   else if(msg.type==='state'){this.room=msg.room;this.seq=msg.seq??0;this.retry=0;this.lastStateAt=performance.now();}else if(msg.type==='delta'){if(msg.base!==this.seq||!this.room){this.send({type:'resync'});return;}this.room=applyRoomDelta(this.room,msg.patch);this.seq=msg.seq;this.lastStateAt=performance.now();}else if(msg.type==='pong'){this.stats.latency=Date.now()-msg.sent;return;}
    else if(msg.type==='left'){this.stop();this.forget();this.room=null;this.id=null;this.token=null;this.code=null;}
    else if(msg.type==='error'){this.onError(msg.message);if(this.handshaking){this.stop();if(this.token){this.forget();this.room=null;this.id=null;this.token=null;this.code=null;}}}
    this.onChange(this);
@@ -32,9 +33,9 @@ export class Multiplayer{
    else if(!this.stopped)this.onError('Connection closed. Check the server address and try again.');
   };
  }
- send(msg){if(!this.connected||this.socket?.readyState!==WebSocket.OPEN){this.onError('Disconnected: waiting to reconnect. Orders have not been sent.');return false;}this.socket.send(JSON.stringify(msg));return true;}
+ send(msg){if(!this.connected||this.socket?.readyState!==WebSocket.OPEN){this.onError('Disconnected: waiting to reconnect. Orders have not been sent.');return false;}const payload=JSON.stringify(msg);if(this.socket.bufferedAmount>65536){this.onError('Connection is congested; retry the order shortly.');return false;}this.stats.sentBytes+=new TextEncoder().encode(payload).length;this.socket.send(payload);return true;}
  command(action,ids=[],extra={}){return this.send({type:'command',action,ids,...extra});}
  resume(){const saved=this.saved();if(!saved)throw new Error('No saved seat.');this.token=saved.token;this.code=saved.code;this.id=saved.id;return this.connect(saved.base,{type:'resume',code:saved.code,token:saved.token});}
- leave(){if(this.connected)this.send({type:'leave'});else{this.stop();this.forget();this.room=null;this.id=null;this.token=null;this.code=null;this.onChange(this);}}
+ leave(){if(this.connected){this.forget();this.send({type:'leave'});}else{this.stop();this.forget();this.room=null;this.id=null;this.token=null;this.code=null;this.onChange(this);}}
  stop(){this.stopped=true;clearTimeout(this.timer);if(this.socket){this.socket.onclose=null;this.socket.close();}this.socket=null;this.connected=false;}
 }

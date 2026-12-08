@@ -1,6 +1,6 @@
 import {nationalPortrait} from './nations.mjs';
 export const TYPES={infantry:{label:'Infantry',capacity:5},cavalry:{label:'Cavalry',capacity:3},support:{label:'Artillery / Support',capacity:2}};
-export const FIELD=Object.freeze({width:480,height:320,deployment:80,protocol:7});
+export const FIELD=Object.freeze({width:480,height:320,deployment:80,protocol:8});
 export const insideField=p=>!!p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=FIELD.width&&p.y>=0&&p.y<=FIELD.height;
 export const deploymentBounds=team=>({minX:team?FIELD.width-FIELD.deployment:0,maxX:team?FIELD.width:FIELD.deployment,minY:0,maxY:FIELD.height});
 // Values transcribed from Corps_System_Expanded_Illustrated_Roster.pdf, pp. 3–9.
@@ -28,7 +28,8 @@ export const PRESETS={mixed:{name:'Mixed corps',blocks:['infantry','cavalry','su
 export const RANGE_BALANCE={line:28,light:40,grenadier:24,guard:30,cuirassier:16,carabiner:24,field:140,heavy:190,howitzer:160};
 for(const [kind,range]of Object.entries(RANGE_BALANCE))CLASSES[kind].range=range;
 export let TERRAINS=[{type:'forest',x:47,y:25,rx:11,ry:13},{type:'forest',x:105,y:74,rx:15,ry:12},{type:'forest',x:130,y:25,rx:9,ry:11},{type:'ridge',x:80,y:50,rx:17,ry:13,height:4.2},{type:'ridge',x:120,y:60,rx:16,ry:11,height:2.6},{type:'ridge',x:37,y:73,rx:17,ry:10,height:2.2},{type:'mud',x:82,y:83,rx:14,ry:5}];
-export function terrainAt(x,y){return TERRAINS.find(t=>((x-t.x)/t.rx)**2+((y-t.y)/t.ry)**2<1)?.type??'grass';}
+export let activeMapId='hills';
+export function terrainAt(x,y){return terrainOnMap(x,y,activeMapId);}
 
 export const MAPS={
  hills:{name:'The Crown Highlands',description:'Rolling hills, high ridgelines and wooded valleys.',terrains:[{type:'ridge',x:80,y:50,rx:23,ry:20,height:7},{type:'ridge',x:140,y:95,rx:28,ry:25,height:9},{type:'ridge',x:190,y:40,rx:22,ry:24,height:6},{type:'forest',x:65,y:115,rx:17,ry:20},{type:'forest',x:175,y:130,rx:18,ry:14}],towns:[]},
@@ -36,13 +37,16 @@ export const MAPS={
  capital:{name:'The Siege of Bellhaven',description:'A large central town flanked by two smaller villages.',terrains:[{type:'ridge',x:90,y:35,rx:30,ry:20,height:4},{type:'ridge',x:160,y:125,rx:25,ry:22,height:5},{type:'forest',x:185,y:30,rx:18,ry:16}],towns:[{x:120,y:80,size:5},{x:55,y:100,size:2},{x:185,y:65,size:2}]}
 };
 export function mapDefinition(id='hills'){return MAPS[id]??MAPS.hills;}
-export function setMapTerrain(id){TERRAINS=mapDefinition(id).terrains;}
-export function terrainOnMap(x,y,id){return mapDefinition(id).terrains.find(t=>((x-t.x)/t.rx)**2+((y-t.y)/t.ry)**2<1)?.type??'grass';}
+export function setMapTerrain(id){activeMapId=Object.hasOwn(MAPS,id)?id:'hills';TERRAINS=mapDefinition(id).terrains;}
+export function riverX(z){return FIELD.width/2+8*Math.sin(z*.025);}
+export function bridgeZ(){let z=FIELD.height/2;for(let i=0;i<6;i++)z=FIELD.height/2+5*Math.sin(riverX(z)*.035);return z;}
+export function mapFeatures(id){return {river:id!=='hills',farms:id==='capital'?[{x:170,y:190,rx:16,ry:10},{x:300,y:210,rx:20,ry:12}]:[{x:125,y:155,rx:15,ry:12},{x:345,y:165,rx:18,ry:10}],forts:id==='capital'?[{x:214,y:138},{x:268,y:183}]:id==='hills'?[{x:270,y:170}]:[]};}
+export function terrainOnMap(x,y,id){const f=mapFeatures(id);if(f.river&&Math.abs(x-riverX(y))<4&&Math.abs(y-bridgeZ())>4)return 'water';if(f.forts.some(t=>Math.abs(x-t.x)<5&&Math.abs(y-t.y)<3))return 'fort';const patch=mapDefinition(id).terrains.find(t=>((x-t.x)/t.rx)**2+((y-t.y)/t.ry)**2<1)?.type;if(patch)return patch;if(Math.abs(y-(FIELD.height/2+5*Math.sin(x*.035)))<1.75)return 'road';if(f.farms.some(t=>Math.abs(x-t.x)<t.rx&&Math.abs(y-t.y)<t.ry))return 'farm';return 'grass';}
 export function establishment(kind){return kind==='commander'?20:CLASSES[kind].category==='infantry'?240:CLASSES[kind].category==='cavalry'?100:['field','heavy','howitzer'].includes(kind)?6:1;}
 export function strength(u){return Math.max(0,Math.ceil(establishment(u.kind)*u.hp/CLASSES[u.kind].hp));}
 
 const buildingCache=new Map();export function buildingsFor(id){if(buildingCache.has(id))return buildingCache.get(id);const result=mapDefinition(id).towns.flatMap(t=>Array.from({length:t.size*t.size},(_,i)=>{const col=i%t.size,row=Math.floor(i/t.size);return {x:t.x+(col-(t.size-1)/2)*7,y:t.y+(row-(t.size-1)/2)*7,rx:1.65,ry:1.9,height:2.8+(i%3)*.65,roof:i%2};}).filter((_,i)=>i%5!==2));buildingCache.set(id,result);return result;}
-export function heightOnMap(x,z,id){let h=.38*Math.sin(x*.055)*Math.cos(z*.067)+.24*Math.sin(x*.037+z*.049);for(const t of mapDefinition(id).terrains)if(t.type==='ridge')h+=(t.height??2)*Math.exp(-((x-t.x)**2/(t.rx*t.rx)+(z-t.y)**2/(t.ry*t.ry)));return h;}
+export function heightOnMap(x,z,id){let h=.38*Math.sin(x*.055)*Math.cos(z*.067)+.24*Math.sin(x*.037+z*.049);for(const t of mapDefinition(id).terrains)if(t.type==='ridge')h+=(t.height??2)*Math.exp(-((x-t.x)**2/(t.rx*t.rx)+(z-t.y)**2/(t.ry*t.ry)));if(mapFeatures(id).river){const d=Math.abs(x-riverX(z));if(d<7){if(Math.abs(z-bridgeZ())<=4)h=Math.max(h,.14);else{const blend=Math.max(0,Math.min(1,(7-d)/3)),bed=d<4?-.32:.14;h=h*(1-blend)+bed*blend;}}}return h;}
 
 export const portraitPath=(kind,nation)=>nation?nationalPortrait(kind,nation):'assets/portraits/'+(kind==='ammo'?'wagon':kind==='medical'?'medical':CLASSES[kind].portrait)+'.webp';
 

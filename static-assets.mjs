@@ -1,0 +1,5 @@
+import {readFile,stat} from 'node:fs/promises';import {createHash} from 'node:crypto';import {gzipSync} from 'node:zlib';
+const cache=new Map();let cachedBytes=0;
+// Bounded, revalidating cache: filenames stay stable between releases; browsers must check ETags.
+export async function assetData(file){const info=await stat(file),old=cache.get(file);if(old?.mtime===info.mtimeMs&&old?.size===info.size)return old;if(old){cachedBytes-=old.data.length+(old.gzip?.length??0);cache.delete(file);}const data=await readFile(file),entry={data,mtime:info.mtimeMs,size:info.size,etag:'"'+createHash('sha256').update(data).digest('hex').slice(0,24)+'"',gzip:data.length>1024?gzipSync(data,{level:6}):null};cache.set(file,entry);cachedBytes+=data.length+(entry.gzip?.length??0);while(cachedBytes>32*1024*1024&&cache.size>1){const [key,value]=cache.entries().next().value;cachedBytes-=value.data.length+(value.gzip?.length??0);cache.delete(key);}return entry;}
+export function acceptsGzip(header=''){return header.split(',').some(part=>/^gzip(?:\s*;\s*q=(?:1(?:\.0*)?|0?\.\d+))?\s*$/i.test(part.trim())&&!/q=0(?:\.0*)?\s*$/i.test(part));}

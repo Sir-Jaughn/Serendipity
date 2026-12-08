@@ -1,0 +1,118 @@
+{
+  "seconds": 180,
+  "clients": 9,
+  "cycles": 1,
+  "receivedBytes": 164191684,
+  "averageClientKBps": 98.97743296682098,
+  "pingSamples": 108,
+  "pingMedian": 15,
+  "pingP95": 44,
+  "eventLoopMeanMs": 29.2958417011868,
+  "eventLoopP95Ms": 42.893311,
+  "memory": [
+    {
+      "elapsed": 0.003999999999990678,
+      "rss": 48173056,
+      "heapTotal": 12029952,
+      "heapUsed": 6263528,
+      "external": 2537347,
+      "arrayBuffers": 24811
+    },
+    {
+      "elapsed": 15.086000000000013,
+      "rss": 81993728,
+      "heapTotal": 43487232,
+      "heapUsed": 7219368,
+      "external": 2930915,
+      "arrayBuffers": 185452
+    },
+    {
+      "elapsed": 30.13499999999999,
+      "rss": 85745664,
+      "heapTotal": 43487232,
+      "heapUsed": 7308440,
+      "external": 2561800,
+      "arrayBuffers": 33003
+    },
+    {
+      "elapsed": 45.13499999999999,
+      "rss": 85450752,
+      "heapTotal": 44011520,
+      "heapUsed": 7339208,
+      "external": 2506020,
+      "arrayBuffers": 33003
+    },
+    {
+      "elapsed": 60.226,
+      "rss": 86552576,
+      "heapTotal": 43487232,
+      "heapUsed": 7356248,
+      "external": 2561908,
+      "arrayBuffers": 33003
+    },
+    {
+      "elapsed": 75.256,
+      "rss": 85282816,
+      "heapTotal": 43487232,
+      "heapUsed": 7362240,
+      "external": 2492491,
+      "arrayBuffers": 33003
+    },
+    {
+      "elapsed": 90.258,
+      "rss": 85491712,
+      "heapTotal": 43487232,
+      "heapUsed": 7375656,
+      "external": 2537430,
+      "arrayBuffers": 33003
+    },
+    {
+      "elapsed": 105.324,
+      "rss": 85643264,
+      "heapTotal": 43749376,
+      "heapUsed": 7410928,
+      "external": 2514847,
+      "arrayBuffers": 33003
+    },
+    {
+      "elapsed": 120.36099999999999,
+      "rss": 83046400,
+      "heapTotal": 43487232,
+      "heapUsed": 7310072,
+      "external": 2491438,
+      "arrayBuffers": 33003
+    },
+    {
+      "elapsed": 135.43200000000002,
+      "rss": 86441984,
+      "heapTotal": 42962944,
+      "heapUsed": 7428024,
+      "external": 2581602,
+      "arrayBuffers": 33003
+    },
+    {
+      "elapsed": 150.504,
+      "rss": 82075648,
+      "heapTotal": 43225088,
+      "heapUsed": 7418344,
+      "external": 2483320,
+      "arrayBuffers": 33003
+    },
+    {
+      "elapsed": 165.576,
+      "rss": 85770240,
+      "heapTotal": 43225088,
+      "heapUsed": 7446312,
+      "external": 2560081,
+      "arrayBuffers": 33003
+    }
+  ],
+  "server": {
+    "sentBytes": 164191684,
+    "receivedBytes": 4414,
+    "fullSnapshots": 576,
+    "deltaSnapshots": 14220,
+    "backpressureSkips": 0
+  },
+  "errors": []
+}

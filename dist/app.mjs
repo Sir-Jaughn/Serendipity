@@ -1,3 +1,5 @@
+import {graphicsUI} from './graphics-ui.mjs';
+import {validDeployment,formationExtents,deploymentRect} from './deployment.mjs';
 import {NATIONS,nationId} from './nations.mjs';
 import {CLASSES,TYPES,PRESETS,DEFAULT_ARMY,composition,TERRAINS,terrainAt,FIELD,insideField,deploymentBounds,MAPS,mapDefinition,strength,portraitPath} from './data.mjs';
 import {createBattle,stepBattle,issue,ability,active,isGun,isWagon,distance,clamp,log,reinforce,allUnits,commandersOf} from './engine.mjs';
@@ -15,15 +17,15 @@ const unitPanel=new UnitPanel($('selectionPanel'));
 const sound=new BattleAudio();
 const net=new Multiplayer(handleNetwork,message=>{$('onlineError').textContent=message;$('mapHint').textContent=message;});
 const myTeam=()=>net.inMatch?(net.player?.team??0):0;
-let soloGM=false;const isGM=()=>net.inMatch?net.room.gmEnabled&&net.room.gmId===net.id:soloGM;const mine=u=>isGM()|| (net.inMatch?u.owner===net.id:u.team===0);
-const myCommander=()=>battle.playerCommanders?.find(c=>c.owner===net.id)??battle.commanders[0];
+let selectedCommanderId=null;let soloGM=false;const isGM=()=>net.inMatch?net.room.gmEnabled&&net.room.gmId===net.id:soloGM;const mine=u=>isGM()|| (net.inMatch?u.owner===net.id:u.team===0);
+const myCommander=()=>commandersOf(battle).find(c=>c.id===selectedCommanderId)??(net.inMatch?battle.playerCommanders?.find(c=>c.owner===net.id):battle.commanders?.[0]);
 const onlineOrder=(action,extra={})=>net.command(action,[...selected],extra);
 const useAbility=u=>{if(net.inMatch){net.command('ability',[u.id]);return true;}return ability(battle,u);};
 function combatSelection(){return commanderSelected?[myCommander()].filter(Boolean):battle.units.filter(u=>selected.has(u.id));}
 function setCombatMode(mode){const units=combatSelection();if(net.inMatch)net.command('mode',units.map(u=>u.id),{mode});else units.forEach(u=>{u.combatMode=!CLASSES[u.kind].ranged?'melee':!CLASSES[u.kind].melee?'ranged':mode;if(u.combatMode==='melee')u.skirmish=false;});updateUI();}
 function toggleRun(){const units=combatSelection(),enabled=!units.every(u=>u.running);if(net.inMatch)net.command('run',units.map(u=>u.id),{enabled});else units.forEach(u=>u.running=enabled);updateUI();}
 function cinematic(){document.body.classList.toggle('cinematic');resize();}
-function setFormation(u,value){if(net.inMatch)net.command('formation',[u.id],{formation:value});else{u.formation=value;u.frontage=null;} }
+function setFormation(u,value){if(net.inMatch)net.command('formation',[u.id],{formation:value});else{const next={...u,formation:value,frontage:null};if(battle.phase==='deployment'&&!validDeployment(next,next,next.team,battle,{gm:isGM()})){text($('mapHint'),'Keep the entire formation inside its deployment zone.');return;}u.formation=value;u.frontage=null;} }
 const fmt=t=>`${Math.floor(t/60).toString().padStart(2,'0')}:${Math.floor(t%60).toString().padStart(2,'0')}`;
 const ally='#91c8da',enemy='#e39480',gold='#e1bf75';
 function screen(x,y){return field.project(x,y);}
@@ -50,20 +52,21 @@ function command(p,clicked){
  if(battle.phase==='result'||!insideField(p))return;
  if(net.inMatch){
   if(!net.connected){$('mapHint').textContent='Reconnecting. Orders are disabled until connected.';return;}
-  if(commanderSelected&&net.player.team!==null)net.command('commander',[],{point:p,order:orderMode??(clicked&&clicked.team!==myTeam()?'attack':'move'),target:clicked&&clicked.team!==myTeam()?clicked.id:null});
+  if(commanderSelected&&myCommander())net.command('commander',[myCommander().id],{point:p,order:orderMode??(clicked&&clicked.team!==myTeam()?'attack':'move'),target:clicked&&clicked.team!==myTeam()?clicked.id:null});
   else if(selected.size){const action=battle.phase==='deployment'?'move':orderMode??(clicked&&clicked.team!==(battle.units.find(u=>selected.has(u.id))?.team??myTeam())?'attack':'move');onlineOrder(action,{point:p,target:clicked&&clicked.team!==(battle.units.find(u=>selected.has(u.id))?.team??myTeam())?clicked.id:null});}
   clearOrder();return;
  }
- if(commanderSelected){const c=myCommander();if(battle.phase==='deployment'){c.x=clamp(p.x,2,FIELD.deployment-2);c.y=clamp(p.y,3,FIELD.height-3);}else issue(battle,[c.id],orderMode??(clicked&&clicked.team!==c.team?'attack':'move'),p,clicked&&clicked.team!==c.team?clicked.id:null,c.team);clearOrder();return;}
+ if(commanderSelected){const c=myCommander();if(!c)return;if(battle.phase==='deployment'){if(!validDeployment(c,p,c.team,battle,{gm:isGM()})){text($('mapHint'),'Keep the entire escort inside its deployment zone.');return;}Object.assign(c,p);}else issue(battle,[c.id],orderMode??(clicked&&clicked.team!==c.team?'attack':'move'),p,clicked&&clicked.team!==c.team?clicked.id:null,c.team);clearOrder();return;}
  if(!selected.size)return;
  if(battle.phase==='deployment'){
   if(!isGM()&&(p.x>FIELD.deployment||!insideField(p))){$('mapHint').textContent='Deploy within the blue western zone.';return;}
-  const list=battle.units.filter(u=>selected.has(u.id)),gap=Math.min(24,(FIELD.height-6)/Math.max(1,list.length-1)),center=clamp(p.y,3+(list.length-1)*gap/2,FIELD.height-3-(list.length-1)*gap/2);list.forEach((u,i)=>{u.x=clamp(p.x,2,isGM()?FIELD.width-2:FIELD.deployment-2);u.y=clamp(center+(i-(list.length-1)/2)*gap,3,FIELD.height-3);u.deploy=0;});return;
+  const list=battle.units.filter(u=>selected.has(u.id)),gap=Math.min(24,(FIELD.height-6)/Math.max(1,list.length-1)),center=clamp(p.y,3+(list.length-1)*gap/2,FIELD.height-3-(list.length-1)*gap/2);const points=list.map((u,i)=>({x:p.x,y:center+(i-(list.length-1)/2)*gap}));if(points.some((point,i)=>!validDeployment(list[i],point,list[i].team,battle,{gm:isGM()}))){text($('mapHint'),'Keep the entire formation inside its deployment zone.');return;}list.forEach((u,i)=>{Object.assign(u,points[i]);u.deploy=0;});return;
  }
  const side=battle.units.find(u=>selected.has(u.id))?.team??0;const enemy=clicked&&clicked.team!==side;const mode=orderMode??(enemy?'attack':'move');
  for(const team of [0,1]){const ids=battle.units.filter(u=>selected.has(u.id)&&u.team===team).map(u=>u.id);ids.forEach(id=>{if(isGM())battle.units.find(u=>u.id===id).ai=false;});issue(battle,ids,mode,p,enemy?clicked.id:null,team);} clearOrder();updateUI();
 }
-let groupDrag=null;let shapeDrag=null;function applyLayout(input){const chosen=battle.units.filter(u=>selected.has(u.id)&&CLASSES[u.kind].category!=='support'),layouts=distributeFrontage(input,chosen);for(const [i,u]of chosen.entries()){const id=u.id,layout=layouts[i];if(!u||CLASSES[u.kind].category==='support')continue;if(net.inMatch)net.command('shape',[id],{layout,point:layout.point});else{Object.assign(u,{columns:layout.columns,formation:layout.shape,spacing:layout.spacing,facing:layout.angle,frontage:layout.points??null});if(battle.phase==='deployment'){if(!isGM()&&layout.point.x>FIELD.deployment){text($('mapHint'),'Use the deployment zone.');continue;}u.x=layout.point.x;u.y=layout.point.y;u.angle=layout.angle;}else issue(battle,[id],'move',layout.point,null,u.team);}}clearOrder();updateUI();}
+let groupDrag=null;let shapeDrag=null;function applyLayout(input){const chosen=battle.units.filter(u=>selected.has(u.id)&&CLASSES[u.kind].category!=='support');if(!chosen.length)return;if(net.inMatch){net.command('shape',chosen.map(u=>u.id),{layout:input,point:input.point});clearOrder();return;}const layouts=distributeFrontage(input,chosen),plans=chosen.map((u,i)=>({u,l:layouts[i],next:{...u,columns:layouts[i].columns,formation:layouts[i].shape,spacing:layouts[i].spacing,angle:layouts[i].angle,frontage:layouts[i].points??null}}));if(battle.phase==='deployment'&&plans.some(({next,l})=>!validDeployment(next,l.point,next.team,battle,{gm:isGM()}))){text($('mapHint'),'Keep the entire formation inside its deployment zone.');return;}for(const {u,l,next}of plans){Object.assign(u,{columns:next.columns,formation:next.formation,spacing:next.spacing,facing:next.angle,frontage:next.frontage});if(battle.phase==='deployment')Object.assign(u,l.point,{angle:l.angle});else issue(battle,[u.id],'move',l.point,null,u.team);}clearOrder();updateUI();}
+
  function hit(p){return field.pick(p,battle);}
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('pointerdown',e=>{
@@ -72,9 +75,9 @@ canvas.addEventListener('pointerdown',e=>{
  if((e.button===2&&selected.size)||orderMode==='drawFormation'){e.preventDefault();shapeDrag={start:p,end:p,path:[p],free:orderMode==='drawFormation'};canvas.setPointerCapture(e.pointerId);return;}
  if(e.button===2){e.preventDefault();command(p,u);return;}
  if(orderMode){command(p,u);return;}
- if(u?.kind==='commander'&&mine(u)){selected.clear();commanderSelected=true;updateUI();return;}
+ if(u?.kind==='commander'&&mine(u)){selectedCommanderId=u.id;selected.clear();commanderSelected=true;updateUI();return;}
  if(u&&mine(u)){select([u.id],e.shiftKey);return;}
- if(distance(p,myCommander())<1.3){selected.clear();commanderSelected=true;updateUI();return;}
+ if(myCommander()&&distance(p,myCommander())<1.3){selected.clear();commanderSelected=true;updateUI();return;}
  if(u&&!mine(u)&&u.team!==myTeam()&&selected.size){command(p,u);return;}
  if(battle.phase==='deployment'&&(selected.size||commanderSelected)){command(p,u);return;}
  drag={start:p,end:p,shift:e.shiftKey,pixels:{start:pixels(e),end:pixels(e)}};canvas.setPointerCapture(e.pointerId);
@@ -82,29 +85,30 @@ canvas.addEventListener('pointerdown',e=>{
 canvas.addEventListener('pointermove',e=>{pointer=world(e);if(shapeDrag){shapeDrag.end=pointer;if(shapeDrag.free&&shapeDrag.path.length<32&&distance(pointer,shapeDrag.path.at(-1))>.8)shapeDrag.path.push(pointer);}
  if(drag){drag.end=pointer;drag.pixels.end=pixels(e);}});
 canvas.addEventListener('pointerup',()=>{
- if(groupDrag){const g=groupDrag;groupDrag=null;const dx=pointer.x-g.start.x,dy=pointer.y-g.start.y;for(const o of g.origins){const point={x:clamp(o.x+dx,2,FIELD.width-2),y:clamp(o.y+dy,2,FIELD.height-2)};if(net.inMatch)net.command('move',[o.id],{point,keepFacing:true});else if(battle.phase==='deployment'){const u=battle.units.find(u=>u.id===o.id);Object.assign(u,point);}else{const u=battle.units.find(u=>u.id===o.id);u.keepFacing=true;issue(battle,[o.id],'move',point,null,u.team);}}return;}
+ if(groupDrag){const g=groupDrag;groupDrag=null;const units=g.origins.map(o=>battle.units.find(u=>u.id===o.id));let dx=pointer.x-g.start.x,dy=pointer.y-g.start.y;const bounds=battle.phase==='deployment'&&!isGM()?deploymentRect(myTeam(),battle):{minX:0,maxX:FIELD.width,minY:0,maxY:FIELD.height};const f=units.map(formationExtents);dx=clamp(dx,Math.max(...g.origins.map((o,i)=>bounds.minX-o.x-f[i].minX)),Math.min(...g.origins.map((o,i)=>bounds.maxX-o.x-f[i].maxX)));dy=clamp(dy,Math.max(...g.origins.map((o,i)=>bounds.minY-o.y-f[i].minY)),Math.min(...g.origins.map((o,i)=>bounds.maxY-o.y-f[i].maxY)));const commands=g.origins.map(o=>({action:'move',ids:[o.id],point:{x:o.x+dx,y:o.y+dy},keepFacing:true}));if(net.inMatch)net.command('batch',[],{commands});else for(const [i,c]of commands.entries()){const u=units[i];if(battle.phase==='deployment')Object.assign(u,c.point);else{u.keepFacing=true;issue(battle,[u.id],'move',c.point,null,u.team);}}return;}
+
  if(shapeDrag){const u=battle.units.find(u=>selected.has(u.id)),d=shapeDrag;shapeDrag=null;if(distance(d.start,d.end)<=.5){command(d.end,hit(d.end));return;}if(u)applyLayout(d.free?formationFromPath([...d.path,d.end].slice(0,32),u.kind):formationFromDrag(d.start,d.end,u.kind));return;}
  if(field.isCameraGesture()){drag=null;return;}if(!drag)return;const {start,end}=drag.pixels,{shift}=drag;
  const x=Math.min(start.x,end.x),y=Math.min(start.y,end.y),r=Math.max(start.x,end.x),b=Math.max(start.y,end.y);
  if(Math.hypot(start.x-end.x,start.y-end.y)>5)select(battle.units.filter(u=>{const p=screen(u.x,u.y);return mine(u)&&active(u)&&p.visible&&p.x>=x&&p.x<=r&&p.y>=y&&p.y<=b;}).map(u=>u.id),shift);
  else if(!shift){selected.clear();commanderSelected=false;updateUI();}drag=null;
 });
-canvas.addEventListener('pointercancel',()=>{drag=null;shapeDrag=null;});
+const cancelGestures=()=>{drag=null;shapeDrag=null;groupDrag=null;clearOrder();};canvas.addEventListener('pointercancel',cancelGestures);canvas.addEventListener('lostpointercapture',()=>{drag=null;shapeDrag=null;groupDrag=null;});window.addEventListener('blur',cancelGestures);
 canvas.addEventListener('dblclick',e=>{const u=hit(world(e));if(u)field.focus(u);});
-$('fieldOverlay').addEventListener('click',e=>{const label=e.target.closest('[data-unit]');if(!label)return;const u=allUnits(battle).find(u=>u.id===Number(label.dataset.unit));if(!u)return;if(orderMode&&commanderSelected)command({x:u.x,y:u.y},u);else if(u.kind==='commander'&&mine(u)){selected.clear();commanderSelected=true;updateUI();}else if(!mine(u)&&u.team!==myTeam()&&selected.size)command({x:u.x,y:u.y},u);else if(mine(u))select([u.id],e.shiftKey);});
+$('fieldOverlay').addEventListener('click',e=>{const label=e.target.closest('[data-unit]');if(!label)return;const u=allUnits(battle).find(u=>u.id===Number(label.dataset.unit));if(!u)return;if(orderMode&&commanderSelected)command({x:u.x,y:u.y},u);else if(u.kind==='commander'&&mine(u)){selectedCommanderId=u.id;selected.clear();commanderSelected=true;updateUI();}else if(!mine(u)&&u.team!==myTeam()&&selected.size)command({x:u.x,y:u.y},u);else if(mine(u))select([u.id],e.shiftKey);});
 $('fieldOverlay').addEventListener('dblclick',e=>{const label=e.target.closest('[data-unit]'),u=label&&allUnits(battle).find(u=>u.id===Number(label.dataset.unit));if(u)field.focus(u);});
 $('selectAll').onclick=()=>select(battle.units.filter(u=>mine(u)&&active(u)).map(u=>u.id));
-$('beginButton').onclick=()=>{if(net.inMatch){net.send({type:'deployed',ready:!net.player?.deployed});return;}battle.phase='battle';battle.paused=false;log(battle,'The battle begins. Enemy forces are advancing.');updateUI();};
+$('beginButton').onclick=()=>{if(net.inMatch){net.send({type:'deployed',ready:!net.player?.deployed});return;}if(!isGM()&&allUnits(battle).some(u=>u.team===0&&!validDeployment(u,u,u.team,battle))){text($('mapHint'),'Place every regiment and escort fully inside your deployment zone.');return;}battle.phase='battle';battle.paused=false;log(battle,'The battle begins. Enemy forces are advancing.');updateUI();};
 function pause(){if(net.inMatch)return;if(battle.phase==='battle'){battle.paused=!battle.paused;updateUI();}}
-$('pauseButton').onclick=pause;$('speedButton').onclick=()=>{battle.speed=battle.speed===1?2:battle.speed===2?3:1;updateUI();};
+$('pauseButton').onclick=pause;$('speedButton').onclick=()=>{if(net.inMatch)return;battle.speed=battle.speed===1?2:battle.speed===2?3:1;updateUI();};
 $('helpButton').onclick=()=>{if(!net.inMatch)battle.paused=true;$('manual').showModal();};$('closeManual').onclick=()=>{$('manual').close();updateUI();};
 function openMuster(){if(net.inMatch){$('online').showModal();renderOnline();return;}if(!net.room)battle.paused=true;renderMuster();$('muster').showModal();musterOpen=true;}
 $('musterButton').onclick=openMuster;$('brand').onclick=e=>{e.preventDefault();openMuster();};
 $('closeMuster').onclick=()=>{$('muster').close();musterOpen=false;updateUI();};
 $('deployButton').onclick=()=>{if(!army.some(k=>!isWagon({kind:k})))return;if(net.room){net.send({type:'configure',team:net.player.team,nation:$('nationSelect').value,blocks,army});$('muster').close();musterOpen=false;$('online').showModal();return;}enemyKey=$('enemyPreset').value;battle=createBattle(army,PRESETS[enemyKey].army,Date.now()>>>0,$('scenarioSelect').value,[$('nationSelect').value,$('enemyNation').value]);soloGM=$('sandboxGM').checked;selected.clear();commanderSelected=false;clearOrder();$('muster').close();musterOpen=false;field.reset(0);buildTray();updateUI();};
 document.addEventListener('keydown',e=>{
- if(['SELECT','INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;
- if($('manual').open||$('muster').open||$('online').open)return;
+ if(e.repeat||['SELECT','INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;
+ if(document.querySelector('dialog[open]'))return;
  const k=e.key.toLowerCase();if(e.shiftKey&&k==='f'){e.preventDefault();cinematic();return;}if(k==='r'){e.preventDefault();toggleRun();return;}if(k==='b'){e.preventDefault();setCombatMode(combatSelection().every(u=>u.combatMode==='melee')?'ranged':'melee');return;}if(['NumpadAdd','NumpadSubtract'].includes(e.code)){e.preventDefault();if(!net.inMatch){battle.speed=clamp(battle.speed+(e.code==='NumpadAdd'?1:-1),1,3);updateUI();}return;}if(k===' '){e.preventDefault();pause();}else if(k==='escape'){clearOrder();selected.clear();commanderSelected=false;updateUI();}else if(['1','2','3'].includes(k)&&!net.inMatch){battle.speed=Number(k);updateUI();}else if(k==='?'){$('helpButton').click();}else if(k==='v'){selected.forEach(id=>{const u=battle.units.find(v=>v.id===id);if(u)useAbility(u);});updateUI();}else if(k==='f'){const forms=['line','column','open','square'];selected.forEach(id=>{const u=battle.units.find(v=>v.id===id);if(u&&CLASSES[u.kind].category==='infantry')setFormation(u,forms[(forms.indexOf(u.formation)+1)%4]);});updateUI();}else if({m:'move',t:'attack',c:'charge',h:'hold',x:'retreat'}[k]){e.preventDefault();setOrder({m:'move',t:'attack',c:'charge',h:'hold',x:'retreat'}[k]);}
 });
 function renderMuster(){
@@ -122,7 +126,7 @@ function renderMuster(){
 }
 let lastTray='';function buildTray(){
  $('unitTray').innerHTML=`<button class="unit-card commander" data-commander="true" title="Commander: move the command aura"><img src="${portraitPath('commander',myCommander()?.nation)}" alt="Commander escort"><span class="card-name">Commander</span><span class="card-number">HQ</span></button>`+battle.units.filter(mine).map((u,i)=>`<button class="unit-card" data-unit="${u.id}" title="${CLASSES[u.kind].name}"><img src="${portraitPath(u.kind,u.nation)}" alt=""><span class="card-number">${String(i+1).padStart(2,'0')}</span><span class="card-name">${CLASSES[u.kind].name}</span><span class="card-count"></span><span class="card-warning"></span><span class="card-hp"><i></i></span><span class="card-morale"><i></i></span><span class="card-ammo"><i></i></span></button>`).join('');
- $('unitTray').querySelector('[data-commander]').onclick=()=>{if(net.inMatch&&net.player.team===null){$('gmButton').click();return;}selected.clear();commanderSelected=true;clearOrder();updateUI();};
+ $('unitTray').querySelector('[data-commander]').onclick=()=>{if(net.inMatch&&net.player.team===null){$('gmButton').click();return;}selectedCommanderId=null;selected.clear();commanderSelected=true;clearOrder();updateUI();};
  $('unitTray').querySelectorAll('[data-unit]').forEach(el=>el.onclick=e=>select([Number(el.dataset.unit)],e.shiftKey));
 }
 function bar(name,value,max,kind=''){return `<div><div class="stat-row"><span>${name}</span><span>${Math.ceil(value)} / ${max}</span></div><div class="bar ${kind}"><i style="width:${clamp(value/max*100,0,100)}%"></i></div></div>`;}
@@ -148,7 +152,7 @@ function updateUI(){
  $('unitTray').querySelectorAll('[data-unit]').forEach(el=>{const u=battle.units.find(v=>v.id===Number(el.dataset.unit));if(u)refreshUnitCard(el,u,selected.has(u.id));});
  $('unitTray').querySelector('[data-commander]')?.classList.toggle('selected',commanderSelected);
  const chosen=battle.units.filter(u=>selected.has(u.id));for(const [id,yes]of [['meleeMode',chosen.length&&chosen.every(u=>u.combatMode==='melee')],['rangedMode',chosen.length&&chosen.every(u=>u.combatMode!=='melee')],['runOrder',chosen.length&&chosen.every(u=>u.running)]]){$(id).classList.toggle('active',!!yes);$(id).setAttribute('aria-pressed',String(!!yes));} $('useAbilityOrder').disabled=!chosen.length||battle.phase!=='battle';
- unitPanel.update(chosen,{commander:commanderSelected,commanderUnit:myCommander(),phase:battle.phase,battle,onMode:(u,mode)=>{if(net.inMatch)net.command('mode',[u.id],{mode});else{u.combatMode=mode;if(mode==='melee')u.skirmish=false;}updateUI();},onRun:u=>{if(net.inMatch)net.command('run',[u.id],{enabled:!u.running});else u.running=!u.running;updateUI();},resolveUnit:id=>battle.units.find(u=>u.id===id),onFormation:setFormation,onFireMode:(u,mode)=>{if(net.inMatch)net.command('firemode',[u.id],{mode});else u.fireMode=mode;},onWidth:(u,value)=>{if(net.inMatch)net.command('width',[u.id],{width:value});else{u.width=value;u.columns=undefined;u.frontage=null;}},onFire:u=>{if(net.inMatch)net.command('fire',[u.id],{enabled:!u.fireAtWill});else u.fireAtWill=!u.fireAtWill;updateUI();},onAbility:u=>{if(!useAbility(u))text($('mapHint'),'Ability unavailable: check target range, ammo, stock and cooldown.');updateUI();}});
+ unitPanel.update(chosen,{commander:commanderSelected,commanderUnit:myCommander(),phase:battle.phase,battle,onMode:(u,mode)=>{if(net.inMatch)net.command('mode',[u.id],{mode});else{u.combatMode=mode;if(mode==='melee')u.skirmish=false;}updateUI();},onRun:u=>{if(net.inMatch)net.command('run',[u.id],{enabled:!u.running});else u.running=!u.running;updateUI();},resolveUnit:id=>battle.units.find(u=>u.id===id),onFormation:setFormation,onFireMode:(u,mode)=>{if(net.inMatch)net.command('firemode',[u.id],{mode});else u.fireMode=mode;},onWidth:(u,value)=>{if(net.inMatch)net.command('width',[u.id],{width:value});else{const next={...u,width:value,columns:undefined,frontage:null};if(battle.phase==='deployment'&&!validDeployment(next,next,next.team,battle,{gm:isGM()})){text($('mapHint'),'Keep the entire formation inside its deployment zone.');return;}u.width=value;u.columns=undefined;u.frontage=null;}},onFire:u=>{if(net.inMatch)net.command('fire',[u.id],{enabled:!u.fireAtWill});else u.fireAtWill=!u.fireAtWill;updateUI();},onAbility:u=>{if(!useAbility(u))text($('mapHint'),'Ability unavailable: check target range, ammo, stock and cooldown.');updateUI();}});
  const dispatch=battle.events.slice(0,4).map(e=>`<li><time>${fmt(e.time)}</time>${esc(e.text)}</li>`).join('');stableHTML($('eventLog'),dispatch,dispatch);
  $('resultPanel').classList.toggle('hidden',!battle.result);
  const outcome=battle.result&&myTeam()===1&&battle.result!=='draw'?(battle.result==='victory'?'defeat':'victory'):battle.result;
@@ -156,7 +160,7 @@ function updateUI(){
  if(!battle.result)delete $('resultPanel').dataset.result;
 }
 function draw(now){field.render(battle,{selected,myTeam:myTeam(),owner:net.inMatch?net.id:null,commanderSelected,spectator:isGM(),pointer,orderMode,drag,shapeDrag,now,paused:battle.phase!=='battle'||(!net.inMatch&&battle.paused)});}
-function frame(now){const dt=Math.min(.05,(now-(lastFrame||now))/1000);lastFrame=now;if(!net.inMatch&&!$('muster').open&&!$('manual').open&&!$('online').open)stepBattle(battle,dt);draw(now);sound.update(battle,field.view,battle.phase!=='battle'||(!net.inMatch&&battle.paused));if(now-lastUI>250){updateUI();lastUI=now;}requestAnimationFrame(frame);}
+let lastPing=0;function frame(now){if(net.connected&&now-lastPing>5000){lastPing=now;net.send({type:'ping',sent:Date.now()});}const dt=Math.min(.05,(now-(lastFrame||now))/1000);lastFrame=now;if(!net.inMatch&&!$('muster').open&&!$('manual').open&&!$('online').open)stepBattle(battle,dt);draw(now);sound.update(battle,field.view,battle.phase!=='battle'||(!net.inMatch&&battle.paused));if(now-lastUI>250){updateUI();lastUI=now;}requestAnimationFrame(frame);}
 
 let roomPhase=null,wasOnline=false;
 const esc=text=>String(text).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -183,7 +187,8 @@ function renderOnline(){
  $('onlineButton').textContent=net.room?'Room '+net.room.code:'Online · up to 4v4';
  $('game').inert=!!net.room&&(!net.inMatch||(!net.player?.ready&&net.player?.team!==null));if(!net.room)return;const r=net.room,p=net.player;if(!p)return;
  $('currentRoomCode').textContent=r.code;$('roomConnection').textContent=net.connected?(p.team===null?'Game Master · separate seat':'Connected'):'Reconnecting…';
- $('teamRoster').innerHTML=(r.gmId?'<div class="gm-seat">Game Master · '+esc(r.players.find(v=>v.id===r.gmId)?.name??'')+'</div>':'')+[0,1].map(team=>{const players=r.players.filter(p=>p.team===team);return `<div class="team-column ${team?'red':''}"><h2>${team?'Red':'Blue'} team · ${players.length}/4</h2>${Array.from({length:4},(_,i)=>{const v=players[i];return v?`<div class="player-seat"><div>${esc(v.name)}${v.id===net.id?' (you)':''}${v.id===r.host?' · Host':''}<small>${NATIONS[nationId(v.nation)].name} \u00b7 ${v.army.length} regiments${!v.connected?' · Disconnected':''}</small></div><span class="seat-ready">${r.phase==='lobby'?(v.ready?'Ready':'Choosing'):r.phase==='deployment'?(v.deployed?'Deployed':'Deploying'):r.phase==='result'?'Finished':'In battle'}</span></div>`:'<div class="player-seat empty">Open seat</div>';}).join('')}</div>`;}).join('');
+ const rosterHTML=(r.gmId?'<div class="gm-seat">Game Master · '+esc(r.players.find(v=>v.id===r.gmId)?.name??'')+'</div>':'')+[0,1].map(team=>{const players=r.players.filter(p=>p.team===team);return `<div class="team-column ${team?'red':''}"><h2>${team?'Red':'Blue'} team · ${players.length}/4</h2>${Array.from({length:4},(_,i)=>{const v=players[i];return v?`<div class="player-seat"><div>${esc(v.name)}${v.id===net.id?' (you)':''}${v.id===r.host?' · Host':''}<small>${NATIONS[nationId(v.nation)].name} \u00b7 ${v.army.length} regiments${!v.connected?' - Disconnected ('+Math.ceil(v.graceRemaining/1000)+'s grace)':''}</small>${!v.connected&&r.host===net.id?'<button class="quiet" data-kick="'+v.id+'">Remove / AI takeover</button>':''}</div><span class="seat-ready">${r.phase==='lobby'?(v.ready?'Ready':'Choosing'):r.phase==='deployment'?(v.deployed?'Deployed':'Deploying'):r.phase==='result'?'Finished':'In battle'}</span></div>`:'<div class="player-seat empty">Open seat</div>';}).join('')}</div>`;}).join('');
+ stableHTML($('teamRoster'),rosterHTML,rosterHTML);$('teamRoster').querySelectorAll('[data-kick]').forEach(b=>b.onclick=()=>net.send({type:'kick',id:b.dataset.kick}));$('returnLobby').hidden=r.host!==net.id||r.phase==='lobby';$('aiTakeover').checked=!!r.aiTakeover;$('aiTakeover').disabled=r.host!==net.id;const handoffKey=r.players.filter(v=>v.connected).map(v=>v.id+':'+v.name).join();if($('authoritySeat').dataset.key!==handoffKey){$('authoritySeat').innerHTML=r.players.filter(v=>v.connected).map(v=>`<option value="${v.id}">${esc(v.name)}</option>`).join('');$('authoritySeat').dataset.key=handoffKey;}$('handoffHost').disabled=r.host!==net.id;$('handoffGM').disabled=r.host!==net.id||!r.gmEnabled;
  $('chooseNation').value=p.nation??'france';$('chooseNation').disabled=p.team===null||p.ready||r.phase!=='lobby'||!net.connected;$('chooseTeam').value=String(p.team);$('chooseTeam').disabled=p.team===null||p.ready||r.phase!=='lobby'||!net.connected;$('editOnlineCorps').disabled=p.team===null||p.ready||r.phase!=='lobby';
  $('readyRoom').textContent=p.team===null?'Game Master seat':p.ready?'Not ready':'Ready';$('readyRoom').disabled=p.team===null;$('readyRoom').classList.toggle('hidden',r.phase!=='lobby');$('readyRoom').disabled=!net.connected||p.team===null;
  $('startRoom').classList.toggle('hidden',r.host!==net.id||!['lobby','result'].includes(r.phase));$('startRoom').textContent=r.phase==='result'?'Open rematch':'Start deployment';
@@ -215,11 +220,11 @@ $('copyRoomLink').onclick=async()=>{const url=new URL(net.base);url.searchParams
 $('zoomIn').onclick=()=>field.view.distance=Math.max(10,field.view.distance*.8);
 $('zoomOut').onclick=()=>field.view.distance=Math.min(650,field.view.distance*1.25);
 $('resetCamera').onclick=()=>field.reset(myTeam());
-$('overviewCamera').onclick=()=>{Object.assign(field.view,{x:FIELD.width/2,z:FIELD.height/2,distance:540,pitch:1.05,yaw:0});};
-$('focusCamera').onclick=()=>{const u=battle.units.find(u=>selected.has(u.id));if(u)field.focus(u);else field.focus({...myCommander(),y:myCommander().y});};
+$('overviewCamera').onclick=()=>{field.trackId=null;Object.assign(field.view,{x:FIELD.width/2,z:FIELD.height/2,distance:540,pitch:1.05,yaw:0});};
+$('focusCamera').onclick=()=>{const u=battle.units.find(u=>selected.has(u.id));if(u)field.focus(u);else if(myCommander())field.focus(myCommander());};
 $('labelsToggle').onclick=()=>{field.showNames=!field.showNames;$('labelsToggle').classList.toggle('active',field.showNames);};
-$('graphicsQuality').onchange=e=>field.qualityMode(e.target.value);
-let miniDrag=false;const moveMini=e=>{const r=$('tacticalMap').getBoundingClientRect(),p=minimapPoint(e.clientX-r.left,e.clientY-r.top,r.width,r.height);field.view.x=p.x;field.view.z=p.y;};$('tacticalMap').onpointerdown=e=>{miniDrag=true;e.currentTarget.setPointerCapture(e.pointerId);moveMini(e);};$('tacticalMap').onpointermove=e=>{if(miniDrag)moveMini(e);};$('tacticalMap').onpointerup=()=>miniDrag=false;$('tacticalMap').onpointercancel=()=>miniDrag=false;
+graphicsUI(field);$('trackCamera').onclick=()=>{const unit=combatSelection()[0];field.trackId=field.trackId==null?unit?.id??null:null;};
+let miniDrag=false;const moveMini=e=>{const r=$('tacticalMap').getBoundingClientRect(),p=minimapPoint(e.clientX-r.left,e.clientY-r.top,r.width,r.height);field.trackId=null;field.view.x=p.x;field.view.z=p.y;};$('tacticalMap').onpointerdown=e=>{miniDrag=true;e.currentTarget.setPointerCapture(e.pointerId);moveMini(e);};$('tacticalMap').onpointermove=e=>{if(miniDrag)moveMini(e);};$('tacticalMap').onpointerup=()=>miniDrag=false;$('tacticalMap').onpointercancel=()=>miniDrag=false;
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#soundToggle'))sound.unlock().then(updateSoundControls).catch(()=>{});},{once:true});
 document.addEventListener('keydown',e=>{if(!e.target.closest('#soundToggle')&&!sound.unlocked)sound.unlock().then(updateSoundControls).catch(()=>{});},{once:true});
 function updateSoundControls(){
@@ -236,7 +241,7 @@ $('hideInspector').onclick=()=>{selected.clear();commanderSelected=false;updateU
 buildTray();updateUI();resize();requestAnimationFrame(frame);
 const invite=new URL(location.href).searchParams.get('room');if(invite){$('roomCode').value=invite.toUpperCase();showOnline();}else openMuster();
 // Public, read-only diagnostics for browser QA.
-window.serendipity={camera:()=>({...field.view}),renderer:()=>field.diagnostics(),audio:()=>({unlocked:sound.unlocked,muted:sound.muted,musicPlaying:sound.music?!sound.music.paused:false,samples:sound.samples?.diagnostics()??null}),snapshot:()=>({phase:battle.phase,time:battle.time,result:battle.result,selected:[...selected],corpses:battle.corpses?.length??0,commanders:commandersOf(battle).map(c=>({id:c.id,hp:c.hp,x:c.x,y:c.y,routed:c.routed})),units:battle.units.map(u=>({id:u.id,kind:u.kind,nation:u.nation,ammo:u.ammo,stock:u.stock,combatMode:u.combatMode,skirmish:u.skirmish,running:u.running,grenades:u.grenades,abilityCooldown:u.abilityCooldown,team:u.team,hp:u.hp,morale:u.morale,x:u.x,y:u.y,routed:u.routed,angle:u.angle,formation:u.formation,columns:u.columns,frontage:u.frontage,lastShot:u.lastShot,lastMelee:u.lastMelee}))})};
+window.serendipity={camera:()=>({...field.view}),renderer:()=>field.diagnostics(),network:()=>({...net.stats}),audio:()=>({unlocked:sound.unlocked,muted:sound.muted,musicPlaying:sound.music?!sound.music.paused:false,samples:sound.samples?.diagnostics()??null}),snapshot:()=>({phase:battle.phase,time:battle.time,result:battle.result,selected:[...selected],corpses:battle.corpses?.length??0,commanders:commandersOf(battle).map(c=>({id:c.id,hp:c.hp,x:c.x,y:c.y,routed:c.routed})),units:battle.units.map(u=>({id:u.id,kind:u.kind,nation:u.nation,ammo:u.ammo,stock:u.stock,combatMode:u.combatMode,skirmish:u.skirmish,running:u.running,grenades:u.grenades,abilityCooldown:u.abilityCooldown,team:u.team,hp:u.hp,morale:u.morale,x:u.x,y:u.y,routed:u.routed,angle:u.angle,formation:u.formation,columns:u.columns,frontage:u.frontage,lastShot:u.lastShot,lastMelee:u.lastMelee}))})};
 
 for(const id of ['scenarioSelect','onlineScenario'])$(id).innerHTML=Object.entries(MAPS).map(([key,m])=>`<option value="${key}">${m.name}</option>`).join('');
 $('scenarioSelect').onchange=()=>text($('scenarioDescription'),mapDefinition($('scenarioSelect').value).description);
@@ -258,3 +263,7 @@ $('placeZone').onclick=()=>{if(!net.inMatch)return;orderMode='deploymentZone';$(
 $('meleeMode').onclick=()=>setCombatMode('melee');$('rangedMode').onclick=()=>setCombatMode('ranged');$('runOrder').onclick=toggleRun;$('cinematicButton').onclick=cinematic;$('exitCinematic').onclick=cinematic;
 
 $('useAbilityOrder').onclick=()=>{for(const u of combatSelection())useAbility(u);updateUI();};
+
+$('returnLobby').onclick=()=>{if(confirm('End this battle and return all connected players to the lobby?'))net.send({type:'returnLobby'});};$('aiTakeover').onchange=e=>net.send({type:'policy',aiTakeover:e.target.checked});$('handoffHost').onclick=()=>net.send({type:'handoff',role:'host',id:$('authoritySeat').value});$('handoffGM').onclick=()=>net.send({type:'handoff',role:'gm',id:$('authoritySeat').value});
+
+for(const e of document.querySelectorAll('button,select,input'))if(!e.title)e.title=e.getAttribute('aria-label')??e.closest('label')?.textContent.trim()??e.textContent.trim();

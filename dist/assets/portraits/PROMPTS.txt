@@ -19,3 +19,5 @@ heavy: Massive iron siege cannon, reinforced olive timber carriage, huge spoked 
 howitzer: Elevated short bronze barrel, olive carriage, spoked wheels, shells and rammer.
 wagon: Weathered ammunition wagon with canvas, iron fittings, powder barrels and logistics soldier.
 medical: Ivory-canopied medical wagon, crimson medical marker, bandages and blue-coated surgeon.
+
+Version 0.7 built-in imagegen edits: preserve the existing line/light portraits and replace only the tricorn with a black Napoleonic shako, small peak, brass plate and chin scales. Line: white pompom and discreet red accent. Light: green pompom/plume. Final files line.webp and light.webp; full PNG edits saved locally as line-shako.png and light-shako.png.

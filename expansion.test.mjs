@@ -7,11 +7,11 @@ import {formationLayout,displayCount} from './dist/fieldmath.mjs';
 
 function room(gm=true,mapId='capital'){
  const m=new RoomManager(),{room:r,player:h}=m.create('Host'),p=m.join(r.code,'Guest');
- m.handle(r,h,{type:'scenario',mapId,gmEnabled:gm});for(const v of r.players)m.handle(r,v,{type:'ready',ready:true});m.handle(r,h,{type:'start'});return {m,r,h,p};
+ m.handle(r,h,{type:'scenario',mapId,gmEnabled:gm});if(gm)m.join(r.code,'Blue commander');for(const v of r.players)m.handle(r,v,{type:'ready',ready:true});m.handle(r,h,{type:'start'});return {m,r,h,p};
 }
 test('Three distinct large scenarios have hills or the requested town layouts',()=>{
- assert.equal(FIELD.width*FIELD.height,38400);assert.equal(Object.keys(MAPS).length,3);
- assert.equal(MAPS.hills.towns.length,0);assert.ok(heightOnMap(140,95,'hills')>8);
+ assert.equal(FIELD.width*FIELD.height,153600);assert.equal(Object.keys(MAPS).length,3);
+ assert.equal(MAPS.hills.towns.length,0);assert.ok(heightOnMap(280,190,'hills')>8);
  assert.equal(MAPS.twins.towns.length,2);assert.equal(MAPS.capital.towns.length,3);
  assert.ok(buildingsFor('capital').length>buildingsFor('twins').length);
  for(const id of Object.keys(MAPS))for(const h of buildingsFor(id))assert.ok(h.x>0&&h.x<FIELD.width&&h.y>0&&h.y<FIELD.height);
@@ -34,7 +34,7 @@ test('Only enabled Game Master can spawn, choose side, assign AI and transfer to
  const disabled=room(false);assert.throws(()=>disabled.m.handle(disabled.r,disabled.h,{...spawn,owner:null}));
 });
 test('Game Master can command either side; guests cannot forge orders, widths, or ownership',()=>{
- const {m,r,h,p}=room(),red=r.battle.units.find(u=>u.team===1);m.handle(r,h,{type:'command',ids:[red.id],action:'move',point:{x:180,y:30}});assert.equal(red.x,180);
+ const {m,r,h,p}=room(),red=r.battle.units.find(u=>u.team===1);m.handle(r,h,{type:'command',ids:[red.id],action:'move',point:{x:FIELD.width-60,y:30}});assert.equal(red.x,FIELD.width-60);
  assert.throws(()=>m.handle(r,p,{type:'command',ids:[r.battle.units[0].id],action:'hold'}));
  assert.throws(()=>m.handle(r,p,{type:'command',ids:[red.id],action:'width',width:NaN}));
  m.handle(r,p,{type:'command',ids:[red.id],action:'width',width:1.4});assert.equal(red.width,1.4);

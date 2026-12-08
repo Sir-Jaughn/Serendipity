@@ -7,7 +7,7 @@ export function acousticPosition(source,view){
 }
 export function volleyPlan(effect,unit={}){
  const cannon=effect.type==='cannon',mounted=['carabiner','cuirassier'].includes(unit.kind),loose=unit.kind==='light'||unit.formation==='open';
- const fraction=clamp((unit.hp??120)/(cannon?30:mounted?100:120),.1,1),count=Math.max(1,Math.round((cannon?6:mounted?3:loose?7:12)*fraction));
+ const fraction=clamp((unit.hp??120)/(cannon?30:mounted?100:120),.1,1),count=Math.max(1,Math.round((cannon?6:mounted?3:unit.fireMode==='section'?6:loose?7:12)*fraction));
  const seed=(effect.id??0)+(effect.source??0)*17;
  return Array.from({length:count},(_,i)=>({delay:i*(cannon?.145:loose?.083:.018)+((i*13+seed)%11)*.002,rate:(cannon?.92:.97)+((seed+i*7)%13)*.009,sample:(seed+i)% (cannon?2:3),gain:cannon?.42:mounted?.19:loose?.16:.13}));
 }

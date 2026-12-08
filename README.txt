@@ -6,6 +6,26 @@ The WebGL battlefield displays individual infantry, mounted cavalry, cannon batt
 
 The HUD floats over the full field. Unit details appear only when selected; the minimap and camera controls remain accessible. Graphics and models are original procedural geometry, with locally bundled Three.js. A WebGL 2 capable browser is required.
 
+## Version 0.7: larger battles, morale and independent Game Master
+
+The field is now **480 × 320** (four times the previous area), with scaled terrain/town locations. Artillery range is Field 140 / Heavy 190 / Howitzer 160 field units. Line and Light Infantry models and generated portraits now wear Napoleonic-style shakos; Light Infantry wears green. Infantry tracks in-cone targets with its weapon rather than rotating its whole formation merely to shoot.
+
+**Controls:** WASD moves the camera; Q/E rotates it. Attack moves to **T** to avoid the A-camera conflict. A right-click orders movement/attack; holding right-click and dragging reshapes the selected frontage. **Alt + left-drag** translates a group while retaining spacing and facing. Normal multi-selection moves/deployments form a spaced line with a shared clamped center, avoiding convergence at map edges. Middle-drag pans; Alt + middle-drag rotates. North ↑ restores a stable heading.
+
+Squares can fire through 360 degrees. Select Volley or Section fire in the inspector, or hold fire with the existing toggle. Line/Guard/Grenadier reload is 18 seconds; Light Infantry is 20. Section fire halves shot strength and uses a shorter interval with a smaller audible volley. Reload poses follow discrete priming/loading/ramming/ready stages rather than rapid arm oscillation. Casualties continue to trigger nearest-slot reforming. Close proximity triggers melee automatically.
+
+Morale loss now includes casualty shock, stronger gunfire/charge pressure, fatigue and existing command/formation protection. Wavering is shown on labels and in the inspector. Routers can rally after eight seconds near their commander if no enemy is within 18 units; continued damage can shatter them permanently. Entirely broken armies still lose the battle.
+
+**Multiplayer:** each side may have 1–4 players, including 1v2, 1v3 and 2v4. Enabling Host is Game Master moves the host to a separate, noncombat seat; up to eight combat players plus the GM may join. The GM has no starting corps or escort. Ready locks corps/team choices; unready to edit. Battlefield interaction is blocked before the match and until the player is ready. Readiness and ownership rules are also checked on the server.
+
+The separate GM panel can place a rectangular deployment zone for either side during deployment (choose width/depth, then click its center). Zone edits reset that side's deployment readiness, and all regiments must be inside their zone before deployment can finish. Zones lock when battle starts.
+
+**Fog of war:** the GM can toggle it in the GM panel. Distance-based visibility uses friendly live formations and their range. Player snapshots withhold unseen enemy units, commanders, effects and corpses; the GM retains full state. A dark ground layer visualizes unexplored space. This is distance-based visibility, not a full terrain-occlusion/reconnaissance simulation.
+
+**Animation limitation:** Unity was not found in the standard installation locations checked. Original Master of Command rigs/clips have not been converted or imported. This update continues to use Serendipity's procedural browser poses; it does not claim Unity-quality animation or a Unity engine migration. Extracted proprietary code/animation data remains local and is not shipped.
+
+References reviewed for battle design: https://www.barreldrill.com/master-of-command-review/ and https://en.wikipedia.org/wiki/Napoleonic_tactics . These inform the design; the numeric rules here are Serendipity playtest values. Protocol 5 requires a hard reload after deployment.
+
 ## Version 0.6: directional combat and formation command
 
 Infantry and artillery use **forward firing sectors** rather than omnidirectional range checks. Line infantry has a 90-degree cone, Light Infantry about 130 degrees, direct-fire cannons 60 degrees and howitzers 135 degrees. Cavalry keeps circular targeting; **Carabiners and Cuirassiers fire while moving**. Direct fire checks intervening ridges and friendly formations. Attack orders turn toward targets; selected units show their firing sector and target line. The narrow rectangle around infantry marks formation selection, not firing range.

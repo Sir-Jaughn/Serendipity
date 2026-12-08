@@ -25,7 +25,7 @@ test('Lobby caps teams at four and the room at eight; all must ready and teams m
  m.handle(room,player,{type:'start'});assert.equal(room.battle.units.length,80);assert.equal(room.battle.playerCommanders.length,8);
  assert.equal(new Set(room.battle.units.map(u=>u.owner)).size,8);
 });
-test('Unequal teams cannot start',()=>{const m=new RoomManager(),{room,player}=m.create('Host');m.join(room.code,'Red');m.join(room.code,'Extra blue');room.players.forEach(p=>m.handle(room,p,{type:'ready',ready:true}));assert.throws(()=>m.handle(room,player,{type:'start'}),/equal/);});
+test('Unequal teams can start',()=>{const m=new RoomManager(),{room,player}=m.create('Host');m.join(room.code,'Red');m.join(room.code,'Extra blue');room.players.forEach(p=>m.handle(room,p,{type:'ready',ready:true}));assert.doesNotThrow(()=>m.handle(room,player,{type:'start'}));});
 test('Deployment and commands protect ownership on both teams',()=>{
  const {m,room}=readyRoom();const p=room.players[1],own=room.battle.units.find(u=>u.owner===p.id),other=room.battle.units.find(u=>u.owner!==p.id);
  assert.equal(p.team,1);
@@ -60,7 +60,7 @@ test('Leaving a battle withdraws only the leaver corps and supports team victory
 test('Abandoned rooms expire without deleting a connected match',()=>{let now=0;const m=new RoomManager({now:()=>now}),{room,player}=m.create('Host');m.disconnect(room,player);now=601000;m.tick(.05);assert.equal(m.rooms.size,0);const a=m.create('Active');now+=700000;m.tick(.05);assert.ok(m.rooms.has(a.room.code));});
 test('Four corps per side exchange fire under human-issued orders with valid combat state',()=>{
  const {m,room}=readyRoom();room.players.forEach(p=>m.handle(room,p,{type:'deployed',ready:true}));
- for(const p of room.players)m.handle(room,p,{type:'command',action:'attack',ids:room.battle.units.filter(u=>u.owner===p.id).map(u=>u.id),point:{x:p.team?25:75,y:30}});
+ room.battle.units.forEach(u=>u.x=FIELD.width*(u.team?.55:.45));for(const p of room.players)m.handle(room,p,{type:'command',action:'attack',ids:room.battle.units.filter(u=>u.owner===p.id).map(u=>u.id),point:{x:p.team?25:75,y:30}});
  for(let i=0;i<2000&&room.phase==='battle';i++)m.tick(.05);
  assert.ok(room.battle.shots>0);assert.ok(room.battle.time>0);
  for(const u of room.battle.units){assert.ok(Number.isFinite(u.x)&&Number.isFinite(u.y));assert.ok(u.hp>=0);assert.ok(u.ammo>=0);assert.ok(u.stock>=0);}

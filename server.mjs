@@ -28,7 +28,7 @@ export async function startServer({port=Number(process.env.PORT)||4173,host=proc
   counts.set(ip,count+1);wss.handleUpgrade(req,socket,head,ws=>{ws.ip=ip;wss.emit('connection',ws,req);});
  });
  const send=(ws,data)=>{if(ws.readyState===WebSocket.OPEN&&ws.bufferedAmount<1024*1024)ws.send(JSON.stringify(data));};
- const roomcast=r=>{const snapshot=manager.snapshot(r);for(const ws of wss.clients)if(ws.room===r)send(ws,{type:'state',room:snapshot});};
+ const roomcast=r=>{for(const ws of wss.clients)if(ws.room===r)send(ws,{type:'state',room:manager.snapshot(r,ws.player)});};
  wss.on('connection',ws=>{
   ws.alive=true;ws.window=Date.now();ws.messages=0;
   ws.on('pong',()=>{ws.alive=true;});

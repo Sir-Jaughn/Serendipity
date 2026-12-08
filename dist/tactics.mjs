@@ -1,7 +1,7 @@
 import {CLASSES,FIELD} from './data.mjs';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
-export function fireArc(u){return CLASSES[u.kind].category==='cavalry'?Math.PI*2:['field','heavy'].includes(u.kind)?Math.PI/3:u.kind==='howitzer'?Math.PI*.75:u.kind==='light'?Math.PI*.72:Math.PI*.5;}
+export function fireArc(u){return u.formation==='square'?Math.PI*2:CLASSES[u.kind].category==='cavalry'?Math.PI*2:['field','heavy'].includes(u.kind)?Math.PI/3:u.kind==='howitzer'?Math.PI*.75:u.kind==='light'?Math.PI*.72:Math.PI*.5;}
 export function inFireArc(u,target){return fireArc(u)>6||Math.abs(angleDelta(u.angle??0,Math.atan2(target.y-u.y,target.x-u.x)))<=fireArc(u)/2;}
 export function turnToward(u,angle,dt){u.angle+=clamp(angleDelta(u.angle??0,angle),-dt*1.8,dt*1.8);}
 export function formationFromDrag(a,b,kind='line'){
@@ -11,7 +11,7 @@ export function formationFromDrag(a,b,kind='line'){
 export function validShape(v){return !!v&&Number.isFinite(v.angle)&&Number.isInteger(v.columns)&&v.columns>=3&&v.columns<=240&&['line','column','open','square','wedge','crescent','custom'].includes(v.shape)&&(v.shape!=='custom'||Array.isArray(v.points)&&v.points.length>=2&&v.points.length<=32&&v.points.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.z)&&Math.abs(p.x)<=75&&Math.abs(p.z)<=75))&&Number.isFinite(v.spacing)&&v.spacing>=.75&&v.spacing<=2;}
 export function formationFootprint(u){const s=CLASSES[u.kind],n=s.category==='infantry'?240:s.category==='cavalry'?(u.kind==='commander'?20:100):6,cols=u.columns??(s.category==='cavalry'?25:Math.round(60*(u.width??1))),gap=(s.category==='cavalry'?.63:.31)*(u.spacing??1);if(u.formation==='custom'&&u.frontage?.length)return {halfWidth:Math.max(...u.frontage.map(p=>Math.abs(p.z)),1),halfDepth:Math.max(...u.frontage.map(p=>Math.abs(p.x)),1)};return {halfWidth:cols*gap/2,halfDepth:Math.ceil(n/cols)*(s.category==='cavalry'?.8:.36)/2};}
 export function animationState(u,time){
- if(u.hp<=0)return 'fallen';if(u.routed)return 'flee';if((u.lastMelee??-99)>time-1.7)return CLASSES[u.kind].category==='cavalry'?'sabre':'bayonet';if(u.order==='charge')return 'charge';
+ if(u.hp<=0)return 'fallen';if(u.routed)return 'flee';if((u.lastMelee??-99)>time-1.7)return u.formation==='square'?Math.PI*2:CLASSES[u.kind].category==='cavalry'?'sabre':'bayonet';if(u.order==='charge')return 'charge';
  const since=time-(u.lastShot??-99),s=CLASSES[u.kind];if(since<.35)return 'fire';if(u.reload>1&&since<s.reload)return 'reload';if((u.target??u.aimTarget)!=null&&s.ranged&&u.reload<=1)return 'aim';return u.moving?'march':'idle';
 }
 export function cameraPan(view,dx,dy){const s=view.distance*.0013,c=Math.cos(view.yaw),n=Math.sin(view.yaw);return {x:clamp(view.x-dx*c*s-dy*n*s,0,FIELD.width),z:clamp(view.z+dx*n*s-dy*c*s,0,FIELD.height)};}

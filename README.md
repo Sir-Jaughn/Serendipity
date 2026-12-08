@@ -6,6 +6,30 @@ The WebGL battlefield displays individual infantry, mounted cavalry, cannon batt
 
 The HUD floats over the full field. Unit details appear only when selected; the minimap and camera controls remain accessible. Graphics and models are original procedural geometry, with locally bundled Three.js. A WebGL 2 capable browser is required.
 
+## Version 0.9: abundant ammo, active abilities and command HUD
+
+Infantry starts at **250/250**, cavalry at **200/200**, and artillery batteries at **300/300** ammunition. These are regiment/battery discharges; one counter is spent per shot/volley, not per rendered soldier. Melee-only cavalry retain their melee role and cannot fire despite their ammo reserve. Ammunition wagons carry 12,000 stock and medical wagons 600 treatment stock.
+
+The battle interface now has a silver/navy command frame, a parchment unit inspector on the left, allied/enemy strength balance at the top, and portrait cards below with green strength, gold morale and blue ammo bars. Cards show personnel/gun counts and LOW AMMO / NO AMMO / SHAKEN / ROUT warnings. The inspector shows exact ammo and ability readiness, range requirements, remaining grenade volleys, active time and cooldown. Ability details expand on demand.
+
+**Combat mode:** use Ranged / Melee below the portraits or the inspector selector. **B** toggles the selected group. Melee orders close past musket range and disable normal shooting; automatic close-contact melee remains. Guns keep ranged mode and melee-only cavalry keep melee mode. **R** toggles double-time (50% faster at greater stamina cost); **X** now withdraws. WASD/QE camera controls remain. Numpad +/- changes solo speed; **Shift+F** or Cinema toggles the cinematic view. Online speed/pause remain server-controlled.
+
+Every roster class now has an active ability, with server-validated ownership and availability:
+
+- Line: arm a stronger stationary volley; cooldown starts on discharge.
+- Light: toggle open-order Skirmish and automatic fallback from enemies within 16 units, while facing and firing at them.
+- Grenadier: three grenade volleys, 12-unit forward cone, 25-second cooldown; a visible arcing throw and delayed blast hit enemies within 4 units. No friendly fire. This is a Serendipity gameplay adaptation.
+- Guard: restore 10 morale to two nearby allies within 12 units.
+- Hussar / Cuirassier / Lancer: timed mobility or charge powers with stamina costs.
+- Carabiner: 12 seconds of faster reload, including while riding.
+- Field Cannon: forward-cone canister up to 16 units; loaded/deployed battery required.
+- Heavy / Howitzer: arm a stronger next shot; howitzer barrage has a wider blast.
+- Supply / Medical: manually restore up to 75 ammo / 24 HP to an eligible ally within 12 units. Automatic 50-ammo / 12-HP deliveries continue within 8 units every 20 seconds. Finite stock, caps and per-recipient treatment delays prevent instant stacking.
+
+Formation dragging now displays bright terrain-following troop ghost markers, a facing arrow and a files/ranks/width caption. Lines and markers render above terrain/fog rather than disappearing into ridges. Preview rendering is capped at 2,048 points for predictable cost. Existing movement and custom frontage orders remain server-authoritative. Grenades and effects use existing bounded projectile/particle rendering. Protocol 7 requires Ctrl+F5 after deployment.
+
+Visual reference: the user-supplied battle HUD screenshot. Tactical inspiration reviewed in the [unit guide](https://steamcommunity.com/sharedfiles/filedetails/?id=3594434716); the rules and numeric balance above are original Serendipity prototype settings. Campaign economy/stances are outside this standalone battle update.
+
 ## Version 0.8: five national identities
 
 Choose Great Britain, the Austrian Empire, the Russian Empire, the French Empire or the Kingdom of Prussia. Solo muster provides your nation and enemy nation selectors. Online, each commander chooses a nation independently before Ready; allied corps can represent different nations. The server locks identity when ready, preserves it on reconnect and applies it to each regiment and escort. Nation choice changes appearance only; all existing class stats and corps capacity rules are retained.

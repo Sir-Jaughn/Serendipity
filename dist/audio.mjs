@@ -31,7 +31,7 @@ export class BattleAudio{
  update(battle,view,paused=false){
   const effects=this.tracker.consume(battle);if(paused&&!this.wasPaused)this.samples?.stop();this.wasPaused=paused;if(!this.unlocked||this.muted||paused)return;
   const target=(this.context?.currentTime??0)<this.duckUntil?.55:1;this.musicDuck+=(target-this.musicDuck)*.07;if(this.music)this.music.volume=this.musicVolume*this.musicDuck;
-  for(const e of effects){if(e.type==='shot'||e.type==='cannon')this.shot(e,view,battle.units.find(u=>u.id===e.source));else if(e.type==='impact')this.samples?.impact(e,view);}
+  for(const e of effects){if(e.type==='shot'||e.type==='cannon')this.shot(e,view,battle.units.find(u=>u.id===e.source));else if(e.type==='impact'||e.type==='explosion')this.samples?.impact(e,view);}
   if(this.context&&battle.phase==='battle'&&this.context.currentTime>=this.nextMarch){const close=battle.units.filter(u=>u.hp>0&&u.moving&&Math.hypot(u.x-view.x,u.y-view.z)<45);if(close.length){this.burst(.09,.035,1800);this.tone(90,.12,.045);if(this.context.currentTime>=(this.nextFife??0)){[784,880,988,880].forEach((n,i)=>this.tone(n,.15,.012,i*.18,'sine'));this.nextFife=this.context.currentTime+12;}const cavalry=close.some(u=>['hussar','lancer','cuirassier','carabiner'].includes(u.kind));this.tone(cavalry?105:155,.055,cavalry?.045:.025,0,'triangle');if(cavalry)this.tone(130,.055,.035,.12,'triangle');}this.nextMarch=this.context.currentTime+.35;}
   if(battle.phase==='result'&&this.phase!=='result'){for(let i=0;i<3;i++)this.tone([330,415,495][i],.6,.08,i*.2,'triangle');}this.phase=battle.phase;
  }

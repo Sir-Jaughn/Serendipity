@@ -50,7 +50,7 @@ test('Accuracy favors light infantry, close range and stationary targets',()=>{
 test('Projectiles consume ammunition immediately, arrive later, and include deterministic misses',()=>{
  let hits=0,misses=0;for(let seed=1;seed<=60;seed++){
   const b=createBattle(['line'],['line'],seed*1234567),[a,t]=b.units;b.phase='battle';a.x=30;a.y=140;t.x=42;t.y=140;t.ai=false;t.fireAtWill=false;a.reload=0;
-  stepBattle(b,.1);assert.equal(a.ammo,11);assert.equal(t.hp,120);assert.equal(b.projectiles.length,1);const hit=b.projectiles[0].hit;
+  stepBattle(b,.1);assert.equal(a.ammo,249);assert.equal(t.hp,120);assert.equal(b.projectiles.length,1);const hit=b.projectiles[0].hit;
   for(let i=0;i<6;i++)stepBattle(b,.1);if(hit){hits++;assert.ok(t.hp<120);}else{misses++;assert.equal(t.hp,120);}
  }assert.ok(hits>0&&misses>0);
 });

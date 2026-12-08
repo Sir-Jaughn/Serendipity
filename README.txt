@@ -1,3 +1,6 @@
+VERSION 0.9 - COMMAND HUD AND ACTIVE ABILITIES
+Ammo: Infantry 250, Cavalry 200, Cannons 300. Supply stock 12000, Medical stock 600. V ability, B combat mode, R double-time, X withdraw, Shift+F cinema, Numpad +/- solo speed. Right-drag formations now shows terrain-following ghosts and facing arrow. Ctrl+F5 after deployment. Full ability rules in README.md.
+
 VERSION 0.8 ? FIVE NATIONS
 Choose your nation in muster or the multiplayer lobby before Ready. Solo enemy nation and GM reinforcement nation can be selected independently. Great Britain, Austria, Russia, France and Prussia each have painted portraits, battlefield uniforms and simplified standards. Appearance only: roster balance is unchanged. Ctrl+F5 after deployment. Full details and art prompts are in README.md and dist/assets/portraits/nations/PROMPTS.md.
 

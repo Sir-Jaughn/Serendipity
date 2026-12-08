@@ -97,13 +97,18 @@ export class RoomManager{
    const c=b.playerCommanders.find(c=>c.owner===p.id);if(!c||!active(c))fail('Commander escort cannot fight.');if(r.phase==='deployment'&&!this.inDeployment(p,msg.point,b))fail('Use your team deployment zone.');
    if(r.phase==='deployment'){c.x=msg.point.x;c.y=msg.point.y;}else{const order=msg.order??'move';if(!['move','attack','charge','hold','retreat'].includes(order))fail('Invalid commander order.');const target=msg.target==null?null:allUnits(b).find(u=>u.id===msg.target&&u.team!==p.team&&active(u));if(msg.target!=null&&!target)fail('Invalid commander target.');issue(b,[c.id],order,msg.point,target?.id??null,c.team);}return;
   }
+  if(msg.action==='mode'||msg.action==='run'){
+   if(r.phase==='deployment'&&p.deployed)fail('Unready deployment first.');
+   if(msg.action==='mode'){if(!['ranged','melee'].includes(msg.mode))fail('Invalid combat mode.');units.forEach(u=>{u.combatMode=!CLASSES[u.kind].ranged?'melee':!CLASSES[u.kind].melee?'ranged':msg.mode;if(u.combatMode==='melee')u.skirmish=false;});}
+   else {if(typeof msg.enabled!=='boolean')fail('Invalid run setting.');units.forEach(u=>{u.running=msg.enabled;});}return;
+  }
   if(r.phase==='deployment'){
    if(p.deployed)fail('Unready deployment before moving units.');
    if(msg.action==='formation'){this.formation(units,msg.formation);return;}
    if(msg.action!=='move'||!finitePoint(msg.point)||(!gm&&!this.inDeployment(p,msg.point,b)))fail('Deploy within your team zone.');
    const gap=Math.min(24,(FIELD.height-4)/Math.max(1,units.length-1)),center=clamp(msg.point.y,2+(units.length-1)*gap/2,FIELD.height-2-(units.length-1)*gap/2);units.forEach((u,i)=>{u.x=clamp(msg.point.x,2,FIELD.width-2);u.y=clamp(center+(i-(units.length-1)/2)*gap,2,FIELD.height-2);u.deploy=0;});return;
   }
-  if(msg.action==='ability'){units.forEach(u=>ability(b,u));return;}
+  if(msg.action==='ability'){const applied=units.map(u=>ability(b,u));if(!applied.some(Boolean))fail('Ability unavailable: check target range, ammunition, stock or cooldown.');return;}
   if(msg.action==='formation'){this.formation(units,msg.formation);return;}
   if(msg.action==='firemode'){if(!['volley','section'].includes(msg.mode))fail('Invalid fire mode.');units.forEach(u=>u.fireMode=msg.mode);return;}
   if(msg.action==='fire'){if(typeof msg.enabled!=='boolean')fail('Invalid fire setting.');units.forEach(u=>{u.fireAtWill=msg.enabled;});return;}

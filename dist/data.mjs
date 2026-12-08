@@ -1,6 +1,6 @@
 import {nationalPortrait} from './nations.mjs';
 export const TYPES={infantry:{label:'Infantry',capacity:5},cavalry:{label:'Cavalry',capacity:3},support:{label:'Artillery / Support',capacity:2}};
-export const FIELD=Object.freeze({width:480,height:320,deployment:80,protocol:6});
+export const FIELD=Object.freeze({width:480,height:320,deployment:80,protocol:7});
 export const insideField=p=>!!p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=FIELD.width&&p.y>=0&&p.y<=FIELD.height;
 export const deploymentBounds=team=>({minX:team?FIELD.width-FIELD.deployment:0,maxX:team?FIELD.width:FIELD.deployment,minY:0,maxY:FIELD.height});
 // Values transcribed from Corps_System_Expanded_Illustrated_Roster.pdf, pp. 3–9.
@@ -49,3 +49,6 @@ export const portraitPath=(kind,nation)=>nation?nationalPortrait(kind,nation):'a
 for(const k of ['line','grenadier','guard'])CLASSES[k].reload=18;CLASSES.light.reload=20;
 
 for(const m of Object.values(MAPS)){for(const t of m.terrains){t.x*=2;t.y*=2;t.rx*=1.6;t.ry*=1.6;}for(const t of m.towns){t.x*=2;t.y*=2;}}
+
+// Ammunition is counted per regiment/battery discharge, not per individual bullet.
+for(const s of Object.values(CLASSES))if(s.category==='infantry')s.ammo=250;else if(s.category==='cavalry')s.ammo=200;else if(s.ranged)s.ammo=300;

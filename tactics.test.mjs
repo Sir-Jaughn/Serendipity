@@ -15,7 +15,7 @@ test('Infantry and artillery enforce forward arcs, while cavalry has circular ta
 test('Carabiners and cuirassiers can shoot while moving; ordinary infantry cannot',()=>{
  for(const kind of ['carabiner','cuirassier','line']){const {b,a,v}=setup(kind);v.x=40;a.moving=true;assert.equal(canShoot(b,a,v),kind!=='line');}
 });
-test('Attack orders turn gradually rather than snapping to a target behind',()=>{const {b,a,v}=setup();a.angle=Math.PI;a.order='attack';a.target=v.id;stepBattle(b,.1);assert.ok(Math.abs(a.angle-Math.PI)<=.19);assert.equal(a.ammo,12);});
+test('Attack orders turn gradually rather than snapping to a target behind',()=>{const {b,a,v}=setup();a.angle=Math.PI;a.order='attack';a.target=v.id;stepBattle(b,.1);assert.ok(Math.abs(a.angle-Math.PI)<=.19);assert.equal(a.ammo,250);});
 test('Friendly formations obstruct direct firing lanes and elevation blocks fire',()=>{const {b,a,v}=setup();const ally={...a,id:30,x:38,y:140};b.units.push(ally);assert.equal(canShoot(b,a,v),false);b.units.pop();assert.equal(canShoot(b,a,v),true);});
 test('Stretching changes frontage and facing; freehand points produce an actual curved layout',()=>{
  const straight=formationFromDrag({x:20,y:30},{x:20,y:50});assert.equal(straight.columns,65);assert.ok(Math.abs(straight.angle)<1e-6);const curve=formationFromPath([{x:20,y:30},{x:24,y:40},{x:20,y:50}],'line');assert.ok(validShape(curve));const {a}=setup(),positions=formationLayout({...a,formation:'custom',columns:curve.columns,frontage:curve.points});assert.ok(Math.max(...positions.map(p=>p.x))>2);assert.equal(positions.length,240);assert.equal(validShape({...curve,points:[{x:Infinity,z:0},{x:0,z:0}]}),false);

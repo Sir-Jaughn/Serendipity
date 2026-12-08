@@ -203,7 +203,8 @@ $('graphicsQuality').onchange=e=>field.qualityMode(e.target.value);
 $('tacticalMap').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();field.view.x=(e.clientX-r.left)/r.width*FIELD.width;field.view.z=(e.clientY-r.top)/r.height*FIELD.height;};
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#soundToggle'))sound.unlock().then(updateSoundControls).catch(()=>{});},{once:true});
 document.addEventListener('keydown',e=>{if(!e.target.closest('#soundToggle')&&!sound.unlocked)sound.unlock().then(updateSoundControls).catch(()=>{});},{once:true});
-function updateSoundControls(){text($('soundToggle'),!sound.unlocked?'Enable sound':sound.muted?'Sound off':'Sound on');$('soundToggle').setAttribute('aria-pressed',String(!sound.muted&&sound.unlocked));text($('soundStatus'),sound.musicFailed?'Music file could not load.':sound.musicBlocked?'Click Enable sound to start music.':"Malbrough s’en va-t-en guerre");}
+function updateSoundControls(){
+ if($('sampleStatus'))text($('sampleStatus'),!sound.unlocked?'Click Sound or a preview to load battle audio.':sound.samples?.failed.length?'Some samples failed; reload to retry.':sound.samples?.ready?'Sampled musket volleys, six-gun batteries and impacts ready.':'Loading battle sounds…');text($('soundToggle'),!sound.unlocked?'Enable sound':sound.muted?'Sound off':'Sound on');$('soundToggle').setAttribute('aria-pressed',String(!sound.muted&&sound.unlocked));text($('soundStatus'),sound.musicFailed?'Music file could not load.':sound.musicBlocked?'Click Enable sound to start music.':"Malbrough s’en va-t-en guerre");}
 $('soundToggle').onclick=async()=>{if(!sound.unlocked)await sound.unlock();else sound.setMuted(!sound.muted);updateSoundControls();};
 $('musicVolume').oninput=e=>{sound.setMusic(Number(e.target.value));};
 $('effectsVolume').oninput=e=>{sound.setEffects(Number(e.target.value));};
@@ -216,7 +217,7 @@ $('hideInspector').onclick=()=>{selected.clear();commanderSelected=false;updateU
 buildTray();updateUI();resize();requestAnimationFrame(frame);
 const invite=new URL(location.href).searchParams.get('room');if(invite){$('roomCode').value=invite.toUpperCase();showOnline();}else openMuster();
 // Public, read-only diagnostics for browser QA.
-window.serendipity={renderer:()=>field.diagnostics(),audio:()=>({unlocked:sound.unlocked,muted:sound.muted,musicPlaying:sound.music?!sound.music.paused:false}),snapshot:()=>({phase:battle.phase,time:battle.time,result:battle.result,selected:[...selected],units:battle.units.map(u=>({id:u.id,kind:u.kind,team:u.team,hp:u.hp,morale:u.morale,x:u.x,y:u.y,routed:u.routed}))})};
+window.serendipity={renderer:()=>field.diagnostics(),audio:()=>({unlocked:sound.unlocked,muted:sound.muted,musicPlaying:sound.music?!sound.music.paused:false,samples:sound.samples?.diagnostics()??null}),snapshot:()=>({phase:battle.phase,time:battle.time,result:battle.result,selected:[...selected],units:battle.units.map(u=>({id:u.id,kind:u.kind,team:u.team,hp:u.hp,morale:u.morale,x:u.x,y:u.y,routed:u.routed}))})};
 
 for(const id of ['scenarioSelect','onlineScenario'])$(id).innerHTML=Object.entries(MAPS).map(([key,m])=>`<option value="${key}">${m.name}</option>`).join('');
 $('scenarioSelect').onchange=()=>text($('scenarioDescription'),mapDefinition($('scenarioSelect').value).description);
@@ -227,3 +228,5 @@ $('gmSide').onchange=()=>{const side=Number($('gmSide').value);$('gmOwner').inne
 $('closeGM').onclick=()=>$('gmPanel').close();
 $('placeReinforcement').onclick=()=>{orderMode='reinforcement';$('gmPanel').close();$('mapHint').textContent='Click the battlefield to place reinforcements (maximum 120 regiments).';};
 $('assignReinforcement').onclick=()=>{if(!selected.size){$('gmStatus').textContent='Select regiments on the field first.';return;}const owner=$('gmOwner').value||null,ai=$('gmAI').checked;if(net.inMatch)net.send({type:'gm',action:'assign',ids:[...selected],owner,ai});else battle.units.filter(u=>selected.has(u.id)).forEach(u=>u.ai=ai);$('gmPanel').close();};
+
+for(const [id,type]of [['previewMusket','shot'],['previewCannon','cannon']])$(id).onclick=async()=>{await sound.preview(type);updateSoundControls();};

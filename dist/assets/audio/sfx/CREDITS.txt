@@ -1,0 +1,28 @@
+Serendipity battle sound samples
+
+License: CC0 1.0 Universal Public Domain Dedication
+https://creativecommons.org/publicdomain/zero/1.0/
+
+musket-1.mp3, musket-2.mp3, musket-3.mp3, cannon-2.mp3
+Derived from shot_01.ogg, shot_02.ogg, shot_03.ogg and cannon_03.ogg
+by rubberduck, "25 CC0 bang / firework SFX".
+Source: https://opengameart.org/content/25-cc0-bang-firework-sfx
+Download: https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip
+These are recorded firework/powder reports adapted for musket-style gunfire,
+not claimed to be recordings of historical muskets.
+
+cannon-1.mp3, impact.mp3
+Derived from cannon_fire_1.ogg and cannon_hit_wall_no_splash.ogg
+by Thimras, "Battle at sea".
+Source: https://opengameart.org/content/battle-at-sea
+Downloads:
+https://opengameart.org/sites/default/files/cannon_fire_1.ogg
+https://opengameart.org/sites/default/files/cannon_hit_wall_no_splash.ogg
+
+Preparation: leading silence removed, mono 44.1 kHz, loudness normalization,
+short tail fade and 96 kbit/s MP3 encoding. Runtime adds staggered firing,
+small playback-rate variation, camera-relative stereo, distance filtering,
+acoustic delay and quiet outdoor reflections.
+
+No audio was copied from the Master of Command trailer or installation.
+The user-supplied Malbrough music remains separate from this sample pack.

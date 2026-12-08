@@ -3,3 +3,5 @@
 @media(max-width:700px){.camera-controls{max-width:calc(100% - 16px);right:8px}.audio-settings{font-size:.58rem;padding:4px}.audio-settings>div{left:auto;right:0;width:220px}.minimap-panel{top:117px}.camera-controls button#panLeft,.camera-controls button#panRight,.camera-controls button#panUp,.camera-controls button#panDown{min-width:23px;padding:4px}.top-actions button{font-size:.52rem;padding:5px}.topbar .brand{font-size:.62rem}.topbar .brand small{font-size:.4rem}}
 
 .gm-controls{display:grid;gap:16px;padding:24px;max-width:580px}.gm-controls label,.scenario-options label{display:grid;gap:8px}.gm-controls input[type=checkbox],.scenario-options input[type=checkbox]{width:auto}.scenario-options{display:flex;align-items:center;gap:24px;padding:16px 0}#lineWidth{width:100%;accent-color:#ddbf79}#gmButton{border-color:#d1b46d}#gmPanel{width:min(650px,94vw)}
+
+.sound-previews{display:grid;gap:8px;margin:12px 0}.audio-settings #sampleStatus{max-width:260px;line-height:1.4}

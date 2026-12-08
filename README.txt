@@ -6,6 +6,14 @@ The WebGL battlefield displays individual infantry, mounted cavalry, cannon batt
 
 The HUD floats over the full field. Unit details appear only when selected; the minimap and camera controls remain accessible. Graphics and models are original procedural geometry, with locally bundled Three.js. A WebGL 2 capable browser is required.
 
+## Version 0.5.1: sampled battle audio
+
+Gunfire now uses six locally bundled MP3 samples (about 90 KB total), replacing the earlier oscillator/noise reports during normal playback. Tight line volleys, staggered Light Infantry fire and six-gun batteries have distinct firing patterns. Shot timing, sample and small pitch variation avoid identical repetition. Source strength reduces the volley count as casualties rise. Impacts use a separate sample.
+
+Distance changes loudness, brightness and arrival time; stereo follows camera rotation. Quiet outdoor reflections add space. Nearby firing briefly ducks the music. Playback is capped at 48 voices, with artillery priority, cached decoding and complete cleanup on mute. New **Audio → Test musket volley / Test cannon battery** buttons work even during deployment. Click Sound or a preview to unlock browser playback.
+
+Samples are adapted CC0 assets from rubberduck's [25 CC0 bang / firework SFX](https://opengameart.org/content/25-cc0-bang-firework-sfx) and Thimras's [Battle at sea](https://opengameart.org/content/battle-at-sea). They are powder/firework and cannon effects adapted for the game; they are not claimed to be authentic historical-musket recordings. Provenance and modifications are recorded in `dist/assets/audio/sfx/CREDITS.txt`. No trailer audio is included. Footsteps, drum/fife phrases and acknowledgements retain their procedural synthesis; the old gunfire synthesis remains a failure fallback.
+
 ## Version 0.5: battlefields, formations and Game Master
 
 Three **240 × 160** battlefields are selectable before deployment, both solo and in online rooms:
@@ -45,7 +53,7 @@ These range overrides are explicit playtest balance changes requested after the 
 
 The gray/normal card blinking was caused by an undefined routing flag being passed to `classList.toggle`. Flags are now initialized and explicitly converted to booleans. The inspector, deployment panel and dispatches retain their DOM nodes; unchanged canvas sizes do not reset the drawing buffer. Overlapping deployment ground planes and HUD backdrop blur have been removed. Muzzle flashes default to off and can be enabled in Audio settings.
 
-**Music:** the user-supplied recording of *Malbrough s'en va-t-en guerre*, included at `dist/assets/audio/malbrough.mp3`. Music begins after a user click, respecting browser autoplay rules. Sound on/off and separate Music / Battle sounds volume controls are available. Gunfire, cannon reports, footsteps and hoof beats are synthesized locally using Web Audio; they do not require external sound downloads. Each shot triggers its smoke and audio once, even across repeated network snapshots. Music is served with byte-range support for normal browser playback and seeking.
+**Music:** the user-supplied recording of *Malbrough s'en va-t-en guerre*, included at `dist/assets/audio/malbrough.mp3`. Music begins after a user click, respecting browser autoplay rules. Sound on/off and separate Music / Battle sounds volume controls are available. Gunfire and cannon reports use the bundled sample bank described above; footsteps and hoof beats are synthesized locally with Web Audio. Playback needs no external sound downloads. Each shot triggers its smoke and audio once, even across repeated network snapshots. Music is served with byte-range support for normal browser playback and seeking.
 
 The new map uses multiplayer protocol version 3. Old open clients are asked to reload rather than joining with obsolete bounds or ranges. Reload after deployment; existing in-memory rooms are restarted by a server redeploy.
 

@@ -1,0 +1,98 @@
+import {randomBytes} from 'node:crypto';
+import {CLASSES,DEFAULT_ARMY,composition,TYPES} from './dist/data.mjs';
+import {createBattle,stepBattle,issue,ability,active,isWagon,clamp,log} from './dist/engine.mjs';
+
+const fail=message=>{throw new Error(message);};
+const finitePoint=p=>p&&typeof p==='object'&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=100&&p.y>=0&&p.y<=60;
+export function validateCorps(blocks,army){
+ if(!Array.isArray(blocks)||blocks.length!==3||blocks.some(k=>!Object.hasOwn(TYPES,k)))return false;
+ const slots=composition(blocks);
+ return Array.isArray(army)&&army.length===slots.length&&army.every((k,i)=>Object.hasOwn(CLASSES,k)&&CLASSES[k].category===slots[i].destination)&&army.some(k=>!isWagon({kind:k}));
+}
+export function createMatch(players){
+ const teams=[0,1].map(t=>players.filter(p=>p.team===t));
+ const b=createBattle(teams[0].flatMap(p=>p.army),teams[1].flatMap(p=>p.army));b.multiplayer=true;b.playerCommanders=[];
+ for(const team of [0,1]){
+  const teamUnits=b.units.filter(u=>u.team===team);let index=0;
+  teams[team].forEach((p,lane)=>{
+   const laneHeight=54/teams[team].length,top=3+lane*laneHeight;
+   p.army.forEach((kind,i)=>{const u=teamUnits[index++];u.owner=p.id;u.ownerName=p.name;u.corpsNumber=i+1;u.y=top+laneHeight*(i+.5)/p.army.length;u.x=team?(isGunKind(kind)?92:isWagon({kind})?94:78+i%2*3):(isGunKind(kind)?8:isWagon({kind})?6:22-i%2*3);});
+   b.playerCommanders.push({owner:p.id,team,x:team?86:14,y:top+laneHeight/2,name:p.name});
+  });
+ }
+ b.events=[{time:0,text:'All commanders: deploy in your team zone, then mark deployment ready.'}];return b;
+}
+const isGunKind=k=>['field','heavy','howitzer'].includes(k);
+
+export class RoomManager{
+ constructor({now=()=>Date.now(),maxRooms=100}={}){this.rooms=new Map();this.now=now;this.maxRooms=maxRooms;}
+ create(name){if(this.rooms.size>=this.maxRooms)fail('Server is full. Try again later.');let code;do{code=randomBytes(4).toString('hex').slice(0,6).toUpperCase();}while(this.rooms.has(code));const room={code,players:[],host:null,phase:'lobby',battle:null,updated:this.now(),revision:0};this.rooms.set(code,room);const player=this.join(code,name);return {room,player};}
+ join(code,name){const r=this.get(code);if(r.phase!=='lobby')fail('This match has already started.');if(r.players.length>=8)fail('Room is full (8 players).');const count=t=>r.players.filter(p=>p.team===t).length;const team=count(0)<=count(1)?0:1;const p={id:randomBytes(12).toString('hex'),token:randomBytes(24).toString('hex'),name:this.cleanName(name),team,blocks:['infantry','cavalry','support'],army:[...DEFAULT_ARMY],ready:false,deployed:false,connected:true,lastSeen:this.now()};r.players.push(p);r.host??=p.id;r.updated=this.now();r.revision++;return p;}
+ cleanName(name){const n=typeof name==='string'?name.trim().slice(0,24):'';return n||'Commander';}
+ get(code){if(typeof code!=='string'||!/^[A-F0-9]{6}$/i.test(code))fail('Enter a six-character room code.');const r=this.rooms.get(code.toUpperCase());if(!r)fail('Room not found.');return r;}
+ resume(code,token){const r=this.get(code),p=r.players.find(p=>p.token===token);if(!p)fail('This seat could not be restored.');p.connected=true;p.lastSeen=this.now();r.updated=this.now();return {room:r,player:p};}
+ disconnect(r,p){p.connected=false;p.lastSeen=this.now();p.ready=false;if(r.host===p.id)r.host=r.players.find(v=>v.connected&&v.id!==p.id)?.id??p.id;r.updated=this.now();r.revision++;}
+ leave(r,p){if(r.phase==='lobby'){r.players=r.players.filter(v=>v.id!==p.id);if(r.host===p.id)r.host=r.players.find(v=>v.connected)?.id??null;}else{p.connected=false;r.battle.units.filter(u=>u.owner===p.id&&active(u)).forEach(u=>{u.routed=true;u.morale=0;u.order='retreat';});log(r.battle,p.name+' withdrew their corps.');if(r.host===p.id)r.host=r.players.find(v=>v.connected&&v.id!==p.id)?.id??p.id;}r.updated=this.now();r.revision++;}
+ handle(r,p,msg){
+  if(!p.connected||!r.players.includes(p))fail('Not connected to this room.');
+  r.updated=this.now();p.lastSeen=this.now();
+  switch(msg.type){
+   case 'configure':{
+    if(r.phase!=='lobby')fail('Corps are locked once deployment begins.');
+    if(msg.team!==0&&msg.team!==1)fail('Choose a valid team.');
+    if(r.players.some(v=>v!==p&&v.team===msg.team)&&r.players.filter(v=>v!==p&&v.team===msg.team).length>=4)fail('That team already has four commanders.');
+    if(!validateCorps(msg.blocks,msg.army))fail('Invalid corps composition.');
+    p.team=msg.team;p.blocks=[...msg.blocks];p.army=[...msg.army];p.ready=false;break;
+   }
+   case 'ready':if(r.phase!=='lobby')fail('Lobby is closed.');p.ready=msg.ready===true;break;
+   case 'start':{
+    if(r.host!==p.id)fail('Only the host can start deployment.');if(r.phase!=='lobby')fail('Deployment already started.');
+    if(r.players.some(v=>!v.connected||!v.ready))fail('Every commander must be connected and ready.');
+    const sizes=[0,1].map(t=>r.players.filter(v=>v.team===t).length);
+    if(!sizes[0]||sizes[0]!==sizes[1]||sizes.some(n=>n>4))fail('Teams must be equal, from 1v1 to 4v4.');
+    r.battle=createMatch(r.players);r.phase='deployment';r.players.forEach(v=>v.deployed=false);break;
+   }
+   case 'deployed':{
+    if(r.phase!=='deployment')fail('Not deploying.');p.deployed=msg.ready===true;
+    if(r.players.every(v=>v.connected&&v.deployed)){r.phase='battle';r.battle.phase='battle';log(r.battle,'All corps deployed. The battle begins.');}break;
+   }
+   case 'command':this.command(r,p,msg);break;
+   case 'rematch':{
+    if(r.host!==p.id||r.phase!=='result')fail('Only the host can open a rematch after the battle.');
+    r.players=r.players.filter(v=>v.connected);r.phase='lobby';r.battle=null;r.players.forEach(v=>{v.ready=false;v.deployed=false;});break;
+   }
+   default:fail('Unknown room action.');
+  }
+  r.revision++;
+ }
+ command(r,p,msg){
+  const b=r.battle;if(!b||!['deployment','battle'].includes(r.phase))fail('No active battlefield.');
+  if(!Array.isArray(msg.ids)||msg.ids.length>10||msg.ids.some(id=>!Number.isInteger(id)))fail('Invalid unit selection.');
+  const units=msg.ids.map(id=>b.units.find(u=>u.id===id));
+  if(units.some(u=>!u||u.owner!==p.id||u.team!==p.team))fail('You can only command your own corps.');
+  if(msg.action==='commander'){
+   if(r.phase==='deployment'&&p.deployed)fail('Unready deployment before moving your commander.');
+   if(!finitePoint(msg.point))fail('Invalid command position.');
+   const c=b.playerCommanders.find(c=>c.owner===p.id);if(r.phase==='deployment'&&!this.inDeployment(p,msg.point))fail('Use your team deployment zone.');
+   c.x=clamp(msg.point.x,2,98);c.y=clamp(msg.point.y,3,57);return;
+  }
+  if(r.phase==='deployment'){
+   if(p.deployed)fail('Unready deployment before moving units.');
+   if(msg.action==='formation'){this.formation(units,msg.formation);return;}
+   if(msg.action!=='move'||!finitePoint(msg.point)||!this.inDeployment(p,msg.point))fail('Deploy within your team zone.');
+   units.forEach((u,i)=>{u.x=clamp(msg.point.x,p.team?71:2,p.team?98:29);u.y=clamp(msg.point.y+(i-(units.length-1)/2)*1.4,2,58);u.deploy=0;});return;
+  }
+  if(msg.action==='ability'){units.forEach(u=>ability(b,u));return;}
+  if(msg.action==='formation'){this.formation(units,msg.formation);return;}
+  if(msg.action==='fire'){if(typeof msg.enabled!=='boolean')fail('Invalid fire setting.');units.forEach(u=>{u.fireAtWill=msg.enabled;});return;}
+  if(!['move','attack','charge','hold','retreat'].includes(msg.action))fail('Invalid order.');
+  if(['move','attack','charge'].includes(msg.action)&&!finitePoint(msg.point))fail('Invalid destination.');
+  const target=msg.target==null?null:b.units.find(u=>u.id===msg.target);
+  if(msg.target!=null&&(!target||target.team===p.team||target.hp<=0||target.escaped))fail('Invalid enemy target.');
+  issue(b,msg.ids,msg.action,msg.point??null,target?.id??null,p.team,p.id);
+ }
+ inDeployment(p,point){return p.team===0?point.x<=30:point.x>=70;}
+ formation(units,value){if(!['line','column','open','square'].includes(value))fail('Invalid formation.');if(units.some(u=>CLASSES[u.kind].category!=='infantry'))fail('Only infantry can use these formations.');units.forEach(u=>{u.formation=value;});}
+ tick(dt){for(const [code,r]of this.rooms){if(r.phase==='battle'){stepBattle(r.battle,dt);if(r.battle.result){r.phase='result';r.revision++;}}const noConnections=r.players.every(p=>!p.connected);if(noConnections&&this.now()-r.updated>10*60*1000)this.rooms.delete(code);else if(r.phase==='lobby'){const expired=r.players.filter(p=>!p.connected&&this.now()-p.lastSeen>90000);expired.forEach(p=>this.leave(r,p));}}}
+ snapshot(r){return {code:r.code,host:r.host,phase:r.phase,revision:r.revision,players:r.players.map(({token,lastSeen,...p})=>p),battle:r.battle};}
+}

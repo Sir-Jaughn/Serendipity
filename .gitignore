@@ -1,0 +1,6 @@
+.sites-deploy.tar.gz
+*.log
+node_modules/
+.env
+.env.*
+!.env.example

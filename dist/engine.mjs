@@ -1,3 +1,4 @@
+import {nationId,validNation} from './nations.mjs';
 import {CLASSES,DEFAULT_ARMY,terrainAt,FIELD,MAPS,terrainOnMap,establishment,buildingsFor,heightOnMap} from './data.mjs';
 import {inFireArc,turnToward,formationFootprint} from './tactics.mjs';
 export const commandersOf=b=>b.playerCommanders??b.commanders;
@@ -8,14 +9,14 @@ export const isGun=u=>['field','heavy','howitzer'].includes(u.kind);
 export const isWagon=u=>['ammo','medical'].includes(u.kind);
 export const active=u=>u.hp>0&&!u.routed;
 export const inCommand=(b,u)=>(b.playerCommanders??b.commanders.map((c,team)=>({...c,team}))).some(c=>c.hp>0&&!c.routed&&c.team===u.team&&distance(u,c)<=9);
-export function createBattle(army=DEFAULT_ARMY,enemy=DEFAULT_ARMY,seed=42,mapId='hills'){
+export function createBattle(army=DEFAULT_ARMY,enemy=DEFAULT_ARMY,seed=42,mapId='hills',nations=['france','britain']){
  let id=0;const units=[];
  for(const [team,list] of [[0,army],[1,enemy]])list.forEach((kind,i)=>{
   const s=CLASSES[kind],rear=s.category==='support',cav=s.category==='cavalry';
-  units.push({id:id++,kind,team,x:team?FIELD.width-(rear?12:cav?27:31):(rear?12:cav?27:31),y:16+(i%5)*(FIELD.height-32)/4,angle:team?Math.PI:0,hp:s.hp,morale:s.morale,stamina:100,ammo:s.ammo,stock:kind==='ammo'?30:kind==='medical'?60:0,formation:kind==='light'?'open':'line',order:'hold',destination:null,target:null,fireAtWill:true,reload:1+i*.27,meleeTimer:0,chargeCooldown:0,abilityCooldown:0,deploy:0,moving:false,marked:null,harassed:{},lastHeal:-20,lastSupply:-20,supportTimer:0,volley:false,chargeReady:false,deployRequired:isGun({kind})?{field:4,heavy:8,howitzer:6}[kind]:0});
+  units.push({id:id++,kind,team,nation:nationId(nations[team]),x:team?FIELD.width-(rear?12:cav?27:31):(rear?12:cav?27:31),y:16+(i%5)*(FIELD.height-32)/4,angle:team?Math.PI:0,hp:s.hp,morale:s.morale,stamina:100,ammo:s.ammo,stock:kind==='ammo'?30:kind==='medical'?60:0,formation:kind==='light'?'open':'line',order:'hold',destination:null,target:null,fireAtWill:true,reload:1+i*.27,meleeTimer:0,chargeCooldown:0,abilityCooldown:0,deploy:0,moving:false,marked:null,harassed:{},lastHeal:-20,lastSupply:-20,supportTimer:0,volley:false,chargeReady:false,deployRequired:isGun({kind})?{field:4,heavy:8,howitzer:6}[kind]:0});
  });
  for(const u of units){u.routed=false;u.escaped=false;u.fireMode='volley';u.width=1;u.spacing=1;u.ai=u.team===1;u.lastShot=-99;u.lastMelee=-99;u.facing=null;}
- return {units,mapId:Object.hasOwn(MAPS,mapId)?mapId:'hills',projectiles:[],corpses:[],misses:0,buildings:buildingsFor(mapId),time:0,phase:'deployment',speed:1,paused:false,result:null,seed,generation:seed,effectSerial:0,field:FIELD,commanders:[createCommander(0,22,FIELD.height/2),createCommander(1,FIELD.width-22,FIELD.height/2)],effects:[],events:[{time:0,text:'Arrange your corps, then begin the battle.'}],kills:[0,0],shots:0};
+ return {units,mapId:Object.hasOwn(MAPS,mapId)?mapId:'hills',projectiles:[],corpses:[],misses:0,buildings:buildingsFor(mapId),time:0,phase:'deployment',speed:1,paused:false,result:null,seed,generation:seed,effectSerial:0,field:FIELD,commanders:[Object.assign(createCommander(0,22,FIELD.height/2),{nation:nationId(nations[0])}),Object.assign(createCommander(1,FIELD.width-22,FIELD.height/2),{nation:nationId(nations[1])})],effects:[],events:[{time:0,text:'Arrange your corps, then begin the battle.'}],kills:[0,0],shots:0};
 }
 function random(b){b.seed=(1664525*b.seed+1013904223)>>>0;return b.seed/4294967296;}
 export function log(b,text){b.events.unshift({time:b.time,text});b.events.length=Math.min(35,b.events.length);}
@@ -53,7 +54,7 @@ export function damage(b,a,v,hp,morale,type='melee'){
  if(type==='charge'&&v.kind==='guard'&&!v.moving&&CLASSES[a.kind].category==='cavalry')mm*=.65;
  if(inCommand(b,v))mm*=.85;
  if(type==='shot'&&b.buildings?.some(h=>distance(h,v)<5))m*=.8;mm*=1+(1-v.hp/s.hp)*.8+(v.stamina<25?.7:0);if(type==='shot')mm*=2.4;if(type==='charge'&&v.formation==='square')mm*=.6;if(type==='charge')mm*=1.8;
- const dealt=Math.max(0,Math.round(hp*m*(1-s.armor)));const lost=Math.min(12,Math.ceil(establishment(v.kind)*Math.min(v.hp,dealt)/s.hp));for(let i=0;i<lost;i++){const n=(b.effectSerial+i)*2.399;const radius=formationFootprint(v).halfWidth*.8;b.corpses??=[];b.corpses.push({kind:v.kind,team:v.team,x:v.x-Math.sin(v.angle)*Math.cos(n)*radius+Math.cos(v.angle)*Math.sin(n),y:v.y+Math.cos(v.angle)*Math.cos(n)*radius+Math.sin(v.angle)*Math.sin(n),angle:n,born:b.time});}if(b.corpses.length>500)b.corpses.splice(0,b.corpses.length-500);
+ const dealt=Math.max(0,Math.round(hp*m*(1-s.armor)));const lost=Math.min(12,Math.ceil(establishment(v.kind)*Math.min(v.hp,dealt)/s.hp));for(let i=0;i<lost;i++){const n=(b.effectSerial+i)*2.399;const radius=formationFootprint(v).halfWidth*.8;b.corpses??=[];b.corpses.push({kind:v.kind,team:v.team,nation:v.nation,x:v.x-Math.sin(v.angle)*Math.cos(n)*radius+Math.cos(v.angle)*Math.sin(n),y:v.y+Math.cos(v.angle)*Math.cos(n)*radius+Math.sin(v.angle)*Math.sin(n),angle:n,born:b.time});}if(b.corpses.length>500)b.corpses.splice(0,b.corpses.length-500);
  v.hp=Math.max(0,v.hp-dealt);v.morale=Math.max(0,v.morale-(morale+dealt*.22)*mm);
  b.effects.push({id:++b.effectSerial,type:'hit',x:v.x,y:v.y,value:dealt,ttl:.85});
  if(v.routed){v.shaken=(v.shaken??0)+dealt;if(v.shaken>25){v.shattered=true;v.escaped=true;log(b,s.name+' has shattered.');}}
@@ -177,10 +178,10 @@ export function stepBattle(b,dt){
 }
 
 export function shotAccuracy(u,v){const s=CLASSES[u.kind],range=Math.min(1,distance(u,v)/Math.max(1,s.range));return clamp((u.kind==='light'?.9:isGun(u)?.77:.81)-range*.28-(u.moving?.18:0)-(v.moving?.1:0)-(v.formation==='open'?.09:0),.2,.95);}
-export function reinforce(b,{kind,team,point,owner=null,ownerName='Game Master',ai=false}){
- if(!Object.hasOwn(CLASSES,kind)||kind==='commander'||![0,1].includes(team)||!point||!Number.isFinite(point.x)||!Number.isFinite(point.y)||point.x<2||point.y<2||point.x>FIELD.width-2||point.y>FIELD.height-2)throw new Error('Invalid reinforcement.');
+export function reinforce(b,{kind,team,point,owner=null,ownerName='Game Master',ai=false,nation='france'}){
+ if(!validNation(nation)||!Object.hasOwn(CLASSES,kind)||kind==='commander'||![0,1].includes(team)||!point||!Number.isFinite(point.x)||!Number.isFinite(point.y)||point.x<2||point.y<2||point.x>FIELD.width-2||point.y>FIELD.height-2)throw new Error('Invalid reinforcement.');
  if(b.units.length>=120)throw new Error('Battlefield limit: 120 regiments.');
- const u=createBattle([kind],[],b.seed,b.mapId).units[0];u.id=Math.max(-1,...b.units.map(u=>u.id))+1;Object.assign(u,{team,x:point.x,y:point.y,angle:team?Math.PI:0,owner,ownerName,ai,deploy:0});b.units.push(u);log(b,CLASSES[kind].name+' reinforcements arrive for '+(team?'Red':'Blue')+'.');return u;
+ const u=createBattle([kind],[],b.seed,b.mapId).units[0];u.id=Math.max(-1,...b.units.map(u=>u.id))+1;Object.assign(u,{team,x:point.x,y:point.y,angle:team?Math.PI:0,owner,ownerName,ai,nation,deploy:0});b.units.push(u);log(b,CLASSES[kind].name+' reinforcements arrive for '+(team?'Red':'Blue')+'.');return u;
 }
 
 export function createCommander(team,x,y,owner=null,name='Commander'){

@@ -1,3 +1,4 @@
+import {validNation,nationId} from './dist/nations.mjs';
 import {randomBytes} from 'node:crypto';
 import {CLASSES,DEFAULT_ARMY,composition,TYPES,FIELD,insideField,deploymentBounds,MAPS} from './dist/data.mjs';
 import {validShape} from './dist/tactics.mjs';
@@ -17,8 +18,8 @@ export function createMatch(players,mapId='hills'){
   const teamUnits=b.units.filter(u=>u.team===team);let index=0;
   teams[team].forEach((p,lane)=>{
    const laneHeight=(FIELD.height-12)/teams[team].length,top=6+lane*laneHeight;
-   p.army.forEach((kind,i)=>{const u=teamUnits[index++];u.ai=false;u.owner=p.id;u.ownerName=p.name;u.corpsNumber=i+1;u.y=top+laneHeight*((i%2)+.5)/2;const west=isGunKind(kind)?14:isWagon({kind})?10:FIELD.deployment-6-Math.floor(i/2)*7;u.x=team?FIELD.width-west:west;});
-   const c=createCommander(team,team?FIELD.width-20:20,top+laneHeight/2,p.id,p.name);c.id=-10-b.playerCommanders.length;b.playerCommanders.push(c);
+   p.army.forEach((kind,i)=>{const u=teamUnits[index++];u.ai=false;u.nation=nationId(p.nation);u.owner=p.id;u.ownerName=p.name;u.corpsNumber=i+1;u.y=top+laneHeight*((i%2)+.5)/2;const west=isGunKind(kind)?14:isWagon({kind})?10:FIELD.deployment-6-Math.floor(i/2)*7;u.x=team?FIELD.width-west:west;});
+   const c=createCommander(team,team?FIELD.width-20:20,top+laneHeight/2,p.id,p.name);c.nation=nationId(p.nation);c.id=-10-b.playerCommanders.length;b.playerCommanders.push(c);
   });
  }
  b.events=[{time:0,text:'All commanders: deploy in your team zone, then mark deployment ready.'}];return b;
@@ -28,7 +29,7 @@ const isGunKind=k=>['field','heavy','howitzer'].includes(k);
 export class RoomManager{
  constructor({now=()=>Date.now(),maxRooms=100}={}){this.rooms=new Map();this.now=now;this.maxRooms=maxRooms;}
  create(name){if(this.rooms.size>=this.maxRooms)fail('Server is full. Try again later.');let code;do{code=randomBytes(4).toString('hex').slice(0,6).toUpperCase();}while(this.rooms.has(code));const room={code,players:[],host:null,phase:'lobby',mapId:'hills',gmEnabled:false,battle:null,updated:this.now(),revision:0};this.rooms.set(code,room);const player=this.join(code,name);return {room,player};}
- join(code,name){const r=this.get(code);if(r.phase!=='lobby')fail('This match has already started.');if(r.players.filter(v=>v.team!==null).length>=8||r.players.length>=9)fail('Room is full (8 players).');const count=t=>r.players.filter(p=>p.team===t).length;const team=count(0)<=count(1)?0:1;const p={id:randomBytes(12).toString('hex'),token:randomBytes(24).toString('hex'),name:this.cleanName(name),team,blocks:['infantry','cavalry','support'],army:[...DEFAULT_ARMY],ready:false,deployed:false,connected:true,lastSeen:this.now()};r.players.push(p);r.host??=p.id;r.updated=this.now();r.revision++;return p;}
+ join(code,name){const r=this.get(code);if(r.phase!=='lobby')fail('This match has already started.');if(r.players.filter(v=>v.team!==null).length>=8||r.players.length>=9)fail('Room is full (8 players).');const count=t=>r.players.filter(p=>p.team===t).length;const team=count(0)<=count(1)?0:1;const p={id:randomBytes(12).toString('hex'),token:randomBytes(24).toString('hex'),name:this.cleanName(name),team,nation:team?'britain':'france',blocks:['infantry','cavalry','support'],army:[...DEFAULT_ARMY],ready:false,deployed:false,connected:true,lastSeen:this.now()};r.players.push(p);r.host??=p.id;r.updated=this.now();r.revision++;return p;}
  cleanName(name){const n=typeof name==='string'?name.trim().slice(0,24):'';return n||'Commander';}
  get(code){if(typeof code!=='string'||!/^[A-F0-9]{6}$/i.test(code))fail('Enter a six-character room code.');const r=this.rooms.get(code.toUpperCase());if(!r)fail('Room not found.');return r;}
  resume(code,token){const r=this.get(code),p=r.players.find(p=>p.token===token);if(!p)fail('This seat could not be restored.');p.connected=true;p.lastSeen=this.now();r.updated=this.now();return {room:r,player:p};}
@@ -47,7 +48,7 @@ export class RoomManager{
     if(msg.action==='fog'){r.battle.fogOfWar=msg.enabled===true;}else if(msg.action==='zone'){if(r.phase!=='deployment')fail('Deployment zones are locked in battle.');if(![0,1].includes(msg.team)||!finitePoint(msg.point)||!Number.isFinite(msg.width)||!Number.isFinite(msg.height)||msg.width<10||msg.height<10||msg.width>200||msg.height>200)fail('Invalid deployment zone.');r.battle.deploymentZones??=[];r.battle.deploymentZones=r.battle.deploymentZones.filter(z=>z.team!==msg.team);r.players.filter(v=>v.team===msg.team).forEach(v=>v.deployed=false);r.battle.deploymentZones.push({team:msg.team,x:msg.point.x,y:msg.point.y,width:msg.width,height:msg.height});}else if(msg.action==='spawn'){
      const recipient=msg.owner?r.players.find(v=>v.id===msg.owner&&v.team===msg.team&&v.connected):null;
      if(msg.owner&&!recipient)fail('Choose a connected player on that side.');
-     reinforce(r.battle,{kind:msg.kind,team:msg.team,point:msg.point,owner:recipient?.id??p.id,ownerName:recipient?.name??'Game Master',ai:msg.ai===true});
+     reinforce(r.battle,{kind:msg.kind,team:msg.team,point:msg.point,owner:recipient?.id??p.id,ownerName:recipient?.name??'Game Master',ai:msg.ai===true,nation:msg.nation??recipient?.nation??'france'});
     }else if(msg.action==='assign'){
      if(!Array.isArray(msg.ids)||!msg.ids.length||msg.ids.length>120)fail('Select regiments.');const units=msg.ids.map(id=>r.battle.units.find(u=>u.id===id));if(units.some(u=>!u))fail('Unknown regiment.');
      const recipient=msg.owner?r.players.find(v=>v.id===msg.owner&&v.connected):null;if(msg.owner&&!recipient)fail('Unknown player.');if(recipient&&units.some(u=>u.team!==recipient.team))fail('Player must be on the same side.');
@@ -60,7 +61,7 @@ export class RoomManager{
     if(p.ready)fail('Unready before changing your corps or team.');if(msg.team!==0&&msg.team!==1)fail('Choose a valid team.');
     if(r.players.some(v=>v!==p&&v.team===msg.team)&&r.players.filter(v=>v!==p&&v.team===msg.team).length>=4)fail('That team already has four commanders.');
     if(!validateCorps(msg.blocks,msg.army))fail('Invalid corps composition.');
-    p.team=msg.team;p.blocks=[...msg.blocks];p.army=[...msg.army];p.ready=false;break;
+    if(msg.nation!==undefined&&!validNation(msg.nation))fail('Choose a valid nation.');p.nation=msg.nation??p.nation;p.team=msg.team;p.blocks=[...msg.blocks];p.army=[...msg.army];p.ready=false;break;
    }
    case 'ready':if(r.phase!=='lobby')fail('Lobby is closed.');p.ready=msg.ready===true;break;
    case 'start':{

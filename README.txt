@@ -1,3 +1,6 @@
+VERSION 0.8 ? FIVE NATIONS
+Choose your nation in muster or the multiplayer lobby before Ready. Solo enemy nation and GM reinforcement nation can be selected independently. Great Britain, Austria, Russia, France and Prussia each have painted portraits, battlefield uniforms and simplified standards. Appearance only: roster balance is unchanged. Ctrl+F5 after deployment. Full details and art prompts are in README.md and dist/assets/portraits/nations/PROMPTS.md.
+
 # Serendipity: Corps of War
 
 A standalone 3D tactical battle prototype with solo skirmishes and **1v1, 2v2, 3v3, or 4v4 online battles**. Each player commands a separate corps: up to ten military units plus a commander. A full 4v4 match can contain 80 military units and eight commanders.

@@ -1,5 +1,6 @@
+import {nationalPortrait} from './nations.mjs';
 export const TYPES={infantry:{label:'Infantry',capacity:5},cavalry:{label:'Cavalry',capacity:3},support:{label:'Artillery / Support',capacity:2}};
-export const FIELD=Object.freeze({width:480,height:320,deployment:80,protocol:5});
+export const FIELD=Object.freeze({width:480,height:320,deployment:80,protocol:6});
 export const insideField=p=>!!p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=FIELD.width&&p.y>=0&&p.y<=FIELD.height;
 export const deploymentBounds=team=>({minX:team?FIELD.width-FIELD.deployment:0,maxX:team?FIELD.width:FIELD.deployment,minY:0,maxY:FIELD.height});
 // Values transcribed from Corps_System_Expanded_Illustrated_Roster.pdf, pp. 3–9.
@@ -43,7 +44,7 @@ export function strength(u){return Math.max(0,Math.ceil(establishment(u.kind)*u.
 const buildingCache=new Map();export function buildingsFor(id){if(buildingCache.has(id))return buildingCache.get(id);const result=mapDefinition(id).towns.flatMap(t=>Array.from({length:t.size*t.size},(_,i)=>{const col=i%t.size,row=Math.floor(i/t.size);return {x:t.x+(col-(t.size-1)/2)*7,y:t.y+(row-(t.size-1)/2)*7,rx:1.65,ry:1.9,height:2.8+(i%3)*.65,roof:i%2};}).filter((_,i)=>i%5!==2));buildingCache.set(id,result);return result;}
 export function heightOnMap(x,z,id){let h=.38*Math.sin(x*.055)*Math.cos(z*.067)+.24*Math.sin(x*.037+z*.049);for(const t of mapDefinition(id).terrains)if(t.type==='ridge')h+=(t.height??2)*Math.exp(-((x-t.x)**2/(t.rx*t.rx)+(z-t.y)**2/(t.ry*t.ry)));return h;}
 
-export const portraitPath=kind=>'assets/portraits/'+(kind==='ammo'?'wagon':kind==='medical'?'medical':CLASSES[kind].portrait)+'.webp';
+export const portraitPath=(kind,nation)=>nation?nationalPortrait(kind,nation):'assets/portraits/'+(kind==='ammo'?'wagon':kind==='medical'?'medical':CLASSES[kind].portrait)+'.webp';
 
 for(const k of ['line','grenadier','guard'])CLASSES[k].reload=18;CLASSES.light.reload=20;
 

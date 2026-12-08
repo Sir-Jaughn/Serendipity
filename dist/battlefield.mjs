@@ -1,3 +1,4 @@
+import {uniform,nationId,NATIONS} from './nations.mjs';
 import * as T from './vendor/three.mjs';
 import {CLASSES,TERRAINS,FIELD,terrainAt,deploymentBounds,establishment,strength,setMapTerrain,mapDefinition,buildingsFor} from './data.mjs';
 import {groundHeight,displayCount,formationLayout,formationRadius,shortestAngle} from './fieldmath.mjs';
@@ -16,21 +17,26 @@ const box=(x,y,z)=>new T.BoxGeometry(x,y,z);
 const cylinder=(a,b,h,n=7)=>new T.CylinderGeometry(a,b,h,n);
 const sphere=r=>new T.SphereGeometry(r,10,7);
 function merge(parts){const g=T.mergeGeometries(parts,false);parts.forEach(p=>p.dispose());g.computeBoundingSphere();return g;}
-function soldier(kind,team,legs=false){
- const key=`soldier-${kind}-${team}-${legs}`;if(geoCache.has(key))return geoCache.get(key);
- const s=CLASSES[kind],p=[],coat=kind==='light'?'#3e5a39':team?'#9b3c32':'#315878',trim=kind==='guard'?'#d6b571':kind==='light'?'#8d9c5c':'#e5d9b8';
- if(legs){for(const side of [-1,1]){part(p,box(.095,.21,.095),'#d3d0bb',0,.17,side*.065);part(p,box(.13,.095,.105),'#292a24',.025,.045,side*.065);}}
+function headgear(p,d,x,y,z){
+ const black='#242725',metal=d.metal;
+ if(d.head==='bicorne'){part(p,box(.12,.17,.38),black,x,y,z);part(p,box(.21,.035,.46),black,x,y-.08,z);part(p,sphere(.035),metal,x+.08,y+.08,z);return;}
+ if(d.head==='czapka'){part(p,cylinder(.085,.1,.16),black,x,y,z);part(p,box(.23,.045,.23),d.facing,x,y+.1,z,0,Math.PI/4);}
+ else if(d.head==='helmet'){part(p,sphere(.115),metal,x,y-.015,z);part(p,box(.055,.12,.23),black,x,y+.1,z);}
+ else {const fur=['bearskin','busby'].includes(d.head),h=fur?.31:d.head==='stovepipe'?.28:.24;part(p,cylinder(fur?.1:.09,fur?.115:.12,h,9),black,x,y,z);if(d.head==='kiwer')part(p,box(.19,.035,.23),black,x,y+.13,z);}
+ part(p,box(.18,.025,.17),black,x+.055,y-.11,z);part(p,box(.02,.1,.075),metal,x+.115,y-.01,z);part(p,cylinder(.022,.035,.13,5),d.facing,x,y+.2,z);
+}
+function soldier(kind,team,legs=false,nation='france'){
+ const key=`soldier-${kind}-${team}-${legs}-${nation}`;if(geoCache.has(key))return geoCache.get(key);
+ const s=CLASSES[kind],p=[],dress=uniform(nation,kind),coat=dress.coat,trim=dress.facing;
+ if(legs){for(const side of [-1,1]){part(p,box(.095,.21,.095),dress.trousers,0,.17,side*.065);part(p,box(.13,.095,.105),'#292a24',.025,.045,side*.065);}}
  else{
   part(p,box(.19,.25,.23),coat,0,.4,0);
   part(p,box(.2,.035,.24),trim,.002,.4,0);
   part(p,box(.015,.23,.026),'#eee8cf',.102,.42,.045,0,0,-.12);
   part(p,sphere(.095),'#c69d79',.01,.625,0);
   
-  const tall=kind==='grenadier'||kind==='guard';
-  if(kind==='line'||kind==='light'){part(p,cylinder(.09,.12,.25,9),'#222823',0,.81,0);part(p,box(.17,.025,.16),'#171f1c',.055,.7,0);part(p,sphere(.035),kind==='light'?'#6f9c52':'#d9c58d',0,.98,0);part(p,box(.022,.1,.08),'#bba76b',.115,.79,0);}else if(tall){part(p,cylinder(.09,.105,kind==='guard'?.23:.2,7),'#242922',0,.79,0);part(p,sphere(.045),kind==='guard'?'#d9c086':'#bb4234',.01,.92,0);}
-  else{part(p,cylinder(.095,.11,.12,6),'#222823',0,.75,0);part(p,box(.19,.025,.25),'#20251f',.01,.7,0);}
-  
-  
+  headgear(p,dress,0,.81,0);
+  if(dress.lapel)part(p,box(.018,.19,.16),dress.lapel,.108,.44,0);
   part(p,box(.09,.1,.13),'#e4deca',-.13,.38,0);
   // Crossbelts, buttons, cuffs, facial features and musket hardware remain visible up close.
   part(p,box(.016,.27,.028),'#e9e4cd',.108,.43,-.035,Math.PI/7,0,0);
@@ -39,12 +45,12 @@ function soldier(kind,team,legs=false){
   part(p,sphere(.029),'#cfa783',.104,.612,0);
   
   
-  part(p,sphere(.027),team?'#ddd5b8':'#bc5a43',.09,.77,.035);
+  part(p,sphere(.027),dress.metal,.09,.77,.035);
  }
  const g=merge(p);geoCache.set(key,g);return g;
 }
-function horse(kind,team,legs=false){
- const key=`horse-${kind}-${team}-${legs}`;if(geoCache.has(key))return geoCache.get(key);const p=[],brown=kind==='cuirassier'?'#51423a':'#7a5137';
+function horse(kind,team,legs=false,nation='france'){
+ const key=`horse-${kind}-${team}-${legs}-${nation}`;if(geoCache.has(key))return geoCache.get(key);const p=[],dress=uniform(nation,kind),brown=kind==='cuirassier'?'#51423a':'#7a5137';
  if(legs){for(const x of [-.24,.24])for(const z of [-.15,.15]){part(p,box(.09,.36,.085),brown,x,.22,z);part(p,box(.12,.065,.09),'#292a25',x+.025,.04,z);}}
  else{
   part(p,new T.SphereGeometry(.3,7,5),brown,0,.56,0,0,0,0);p.at(-1).scale(1.45,1,.68);
@@ -52,24 +58,23 @@ function horse(kind,team,legs=false){
   part(p,box(.31,.18,.18),brown,.47,.99,0);
   for(const z of [-.07,.07])part(p,box(.05,.14,.04),brown,.42,1.13,z,0,0,-.1);
   part(p,box(.07,.45,.07),'#292a24',-.4,.51,0,0,0,-.3);
-  part(p,box(.35,.09,.39),team?'#79332c':'#23485c',0,.83,0);
-  part(p,box(.21,.28,.22),kind==='cuirassier'?'#aaa99a':team?'#aa4234':'#345679',0,1.02,0);
+  part(p,box(.35,.09,.39),dress.facing,0,.83,0);
+  part(p,box(.21,.28,.22),dress.armored?'#aaa99a':dress.coat,0,1.02,0);
   part(p,sphere(.095),'#c49c79',.03,1.27,0);
-  part(p,cylinder(.1,.11,.16),kind==='cuirassier'?'#b3b3a3':'#292d27',.02,1.41,0);
-  part(p,box(.2,.035,.25),'#282d26',.04,1.34,0);
+  headgear(p,dress,.02,1.43,0);
   for(const side of [-1,1])part(p,box(.09,.29,.09),'#d1c9b1',.05,.8,side*.22,0,0,.15);
-  if(kind==='lancer'){part(p,box(.025,1.5,.025),'#b7a583',.21,1.25,-.26,0,0,-.2);part(p,box(.018,.24,.018),'#b8bcb2',.37,2.05,-.26,0,0,-.2);part(p,box(.2,.12,.015),team?'#c85342':'#e4d7ab',.31,1.92,-.26);}
+  if(kind==='lancer'){part(p,box(.025,1.5,.025),'#b7a583',.21,1.25,-.26,0,0,-.2);part(p,box(.018,.24,.018),'#b8bcb2',.37,2.05,-.26,0,0,-.2);part(p,box(.2,.12,.015),dress.facing,.31,1.92,-.26);}
   
   for(const z of [-.105,.105]){part(p,sphere(.022),'#181e1a',.54,1.025,z);part(p,box(.025,.22,.025),'#b6a279',.51,.985,z,0,0,-.2);part(p,box(.48,.02,.02),'#3d332b',.2,.96,z*1.6,0,0,.25);}
   part(p,box(.045,.37,.2),'#272a25',.27,.91,0,0,0,-.35);
   part(p,box(.28,.05,.31),'#453b2c',-.05,.9,0);part(p,cylinder(.08,.08,.36,8),'#aaa184',-.25,.93,0,Math.PI/2);
-  for(const z of [-.16,.16]){part(p,box(.09,.21,.08),team?'#9b3c32':'#315878',.06,1.06,z,0,0,-.35);part(p,sphere(.03),'#c8a17c',.12,.97,z);}
+  for(const z of [-.16,.16]){part(p,box(.09,.21,.08),dress.coat,.06,1.06,z,0,0,-.35);part(p,sphere(.03),'#c8a17c',.12,.97,z);}
   for(const y of [.96,1.03,1.1])part(p,sphere(.015),'#c9ae6b',.115,y,0);
  }
  const g=merge(p);geoCache.set(key,g);return g;
 }
-function wholeFigure(kind,team){const key=`whole-${kind}-${team}`;if(geoCache.has(key))return geoCache.get(key);const horseman=CLASSES[kind].category==='cavalry',parts=[(horseman?horse(kind,team):soldier(kind,team)).clone(),(horseman?horse(kind,team,true):soldier(kind,team,true)).clone()];const g=merge(parts);geoCache.set(key,g);return g;}
-function rigGeometry(type,team){const key=`rig-${type}-${team}`;if(geoCache.has(key))return geoCache.get(key);const p=[];if(type==='arm'){part(p,box(.085,.27,.085),team?'#9b3c32':'#315878',0,-.135,0);part(p,sphere(.045),'#c9a382',0,-.28,0);}else if(type==='sabre'){part(p,box(.65,.026,.035),'#c6ccca',.3,0,0);part(p,box(.045,.14,.045),'#c1a664',0,0,0);part(p,box(.15,.04,.04),'#59432e',-.06,0,0);}else{part(p,box(.7,.045,.045),'#66503b',.28,0,0);part(p,cylinder(.019,.019,.68,5),'#909c9a',.4,.025,0,0,0,Math.PI/2);part(p,box(.23,.016,.02),'#d1d6cd',.83,.025,0);part(p,box(.13,.09,.045),'#8d856d',.05,-.03,0);}const g=merge(p);geoCache.set(key,g);return g;}
+function wholeFigure(kind,team,nation='france'){const key=`whole-${kind}-${team}-${nation}`;if(geoCache.has(key))return geoCache.get(key);const horseman=CLASSES[kind].category==='cavalry',parts=[(horseman?horse(kind,team,false,nation):soldier(kind,team,false,nation)).clone(),(horseman?horse(kind,team,true,nation):soldier(kind,team,true,nation)).clone()];const g=merge(parts);geoCache.set(key,g);return g;}
+function rigGeometry(type,team,nation='france',kind='line'){const dress=uniform(nation,kind);const key=`rig-${type}-${team}-${nation}-${kind}`;if(geoCache.has(key))return geoCache.get(key);const p=[];if(type==='arm'){part(p,box(.085,.27,.085),dress.coat,0,-.135,0);part(p,sphere(.045),'#c9a382',0,-.28,0);}else if(type==='sabre'){part(p,box(.65,.026,.035),'#c6ccca',.3,0,0);part(p,box(.045,.14,.045),'#c1a664',0,0,0);part(p,box(.15,.04,.04),'#59432e',-.06,0,0);}else{part(p,box(.7,.045,.045),'#66503b',.28,0,0);part(p,cylinder(.019,.019,.68,5),'#909c9a',.4,.025,0,0,0,Math.PI/2);part(p,box(.23,.016,.02),'#d1d6cd',.83,.025,0);part(p,box(.13,.09,.045),'#8d856d',.05,-.03,0);}const g=merge(p);geoCache.set(key,g);return g;}
 function wheel(parts,x,y,z,r=.27){
  part(parts,new T.TorusGeometry(r,.04,6,16),'#4c4430',x,y,z);
  for(let i=0;i<8;i++)part(parts,box(r*1.9,.027,.03),'#93805a',x,y,z,0,0,i*Math.PI/8);
@@ -95,10 +100,16 @@ function wagon(kind,team){
  return geoCache.set(key,merge(p)).get(key);
 }
 function ring(radius,color){const pts=Array.from({length:65},(_,i)=>{const a=i/64*Math.PI*2;return new T.Vector3(Math.cos(a)*radius,.06,Math.sin(a)*radius);});return new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color,transparent:true,opacity:.65,depthTest:false,depthWrite:false}));}
-function distantModel(kind,team){const key=`lod-${kind}-${team}`;if(geoCache.has(key))return geoCache.get(key);const p=[],c=team?'#a04535':'#315878';if(CLASSES[kind].category==='cavalry'){part(p,box(.7,.4,.3),'#75513b',0,.5,0);part(p,box(.2,.35,.2),c,0,.95,0);part(p,box(.25,.35,.18),'#75513b',.35,.8,0);}else part(p,box(.2,.33,.23),c,0,.4,0);part(p,box(.14,.18,.15),'#bca17e',0,CLASSES[kind].category==='cavalry'?1.25:.68,0);part(p,box(.16,.12,.19),'#242b25',0,CLASSES[kind].category==='cavalry'?1.4:.8,0);part(p,box(.025,.65,.025),'#9c9479',.1,.6,-.18);const g=merge(p);geoCache.set(key,g);return g;}
-function flagTexture(team){const c=document.createElement('canvas');c.width=128;c.height=80;const x=c.getContext('2d');x.fillStyle=team?'#943e33':'#2b5879';x.fillRect(0,0,128,80);x.strokeStyle='#e9d39b';x.lineWidth=6;x.strokeRect(5,5,118,70);x.beginPath();x.moveTo(0,0);x.lineTo(128,80);x.moveTo(128,0);x.lineTo(0,80);x.stroke();x.fillStyle='#e9d39b';x.font='bold 44px Georgia';x.textAlign='center';x.fillText('S',64,56);return new T.CanvasTexture(c);}
+function distantModel(kind,team,nation='france'){const key=`lod-${kind}-${team}-${nation}`;if(geoCache.has(key))return geoCache.get(key);const p=[],c=uniform(nation,kind).coat;if(CLASSES[kind].category==='cavalry'){part(p,box(.7,.4,.3),'#75513b',0,.5,0);part(p,box(.2,.35,.2),c,0,.95,0);part(p,box(.25,.35,.18),'#75513b',.35,.8,0);}else part(p,box(.2,.33,.23),c,0,.4,0);part(p,box(.14,.18,.15),'#bca17e',0,CLASSES[kind].category==='cavalry'?1.25:.68,0);part(p,box(.16,.12,.19),'#242b25',0,CLASSES[kind].category==='cavalry'?1.4:.8,0);part(p,box(.025,.65,.025),'#9c9479',.1,.6,-.18);const g=merge(p);geoCache.set(key,g);return g;}
+function flagTexture(nation){
+ const c=document.createElement('canvas');c.width=128;c.height=80;const x=c.getContext('2d'),id=nationId(nation);x.fillStyle=NATIONS[id].standard;x.fillRect(0,0,128,80);
+ if(id==='france'){for(const [i,color]of ['#244b83','#eee9d9','#b43935'].entries()){x.fillStyle=color;x.fillRect(i*128/3,0,128/3,80);}x.fillStyle='#c8a457';x.font='bold 28px Georgia';x.textAlign='center';x.fillText('N',64,52);}
+ else if(id==='britain'){x.fillStyle='#24395f';x.fillRect(0,0,128,80);const cross=(color,width,diagonal)=>{x.strokeStyle=color;x.lineWidth=width;x.beginPath();if(diagonal){x.moveTo(0,0);x.lineTo(128,80);x.moveTo(128,0);x.lineTo(0,80);}else{x.moveTo(64,0);x.lineTo(64,80);x.moveTo(0,40);x.lineTo(128,40);}x.stroke();};cross('#eee9d9',16,true);cross('#af3337',6,true);cross('#eee9d9',26,false);cross('#af3337',14,false);}
+ else {if(id==='russia'){x.fillStyle='#527e54';x.fillRect(0,0,128,80);x.fillStyle='#eee8d2';x.fillRect(48,0,32,80);x.fillRect(0,28,128,24);}if(id==='prussia'){x.fillStyle='#26313c';x.fillRect(57,0,14,80);x.fillRect(0,33,128,14);}x.fillStyle=id==='russia'?'#c8ab59':'#242a29';x.beginPath();x.ellipse(64,42,9,18,0,0,7);x.fill();for(const side of [-1,1]){x.beginPath();x.moveTo(64,45);x.lineTo(64+side*30,21);x.lineTo(64+side*22,50);x.closePath();x.fill();x.beginPath();x.arc(64+side*7,22,5,0,7);x.fill();}}
+ x.strokeStyle='#cbb47c';x.lineWidth=3;x.strokeRect(2,2,124,76);return new T.CanvasTexture(c);
+}
 function spriteTexture(){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,1,32,32,30);g.addColorStop(0,'rgba(242,231,199,.55)');g.addColorStop(.45,'rgba(220,215,193,.27)');g.addColorStop(1,'rgba(213,213,198,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new T.CanvasTexture(c);}
-export function buildUnitGeometry(kind,team=0){const category=CLASSES[kind].category;return category==='infantry'?soldier(kind,team):category==='cavalry'?horse(kind,team):isGun({kind})?artillery(kind,team):wagon(kind,team);}
+export function buildUnitGeometry(kind,team=0,nation='france'){const category=CLASSES[kind].category;return category==='infantry'?soldier(kind,team,false,nation):category==='cavalry'?horse(kind,team,false,nation):isGun({kind})?artillery(kind,team):wagon(kind,team);}
 
 export class Battlefield3D{
  constructor(canvas,overlay,minimap){
@@ -167,16 +178,16 @@ export class Battlefield3D{
  project(x,z,height=.5){const p=new T.Vector3(x,groundHeight(x,z)+height,z).project(this.camera);return {x:(p.x+1)*this.width/2,y:(1-p.y)*this.height/2,visible:p.z>-1&&p.z<1&&p.x>-1.2&&p.x<1.2&&p.y>-1.3&&p.y<1.2};}
  pick(p,battle){return allUnits(battle).filter(u=>u.hp>0&&!u.escaped).map(u=>({u,p:this.project(u.x,u.y,1),r:formationRadius(u)})).filter(v=>v.p.visible&&Math.hypot(v.u.x-p.x,v.u.y-p.y)<v.r).sort((a,b)=>Math.hypot(a.u.x-p.x,a.u.y-p.y)-Math.hypot(b.u.x-p.x,b.u.y-p.y))[0]?.u;}
  makeRegiment(u,team){
-  const root=new T.Group(),s=CLASSES[u.kind],max=establishment(u.kind);
-  const model=new T.InstancedMesh(buildUnitGeometry(u.kind,team),lit,max);model.instanceMatrix.setUsage(T.DynamicDrawUsage);model.castShadow=false;model.frustumCulled=false;root.add(model);
-  let legs=null,crew=null,crewLegs=null;if(s.category!=='support'){legs=new T.InstancedMesh(s.category==='infantry'?soldier(u.kind,team,true):horse(u.kind,team,true),lit,max);legs.instanceMatrix.setUsage(T.DynamicDrawUsage);legs.frustumCulled=false;root.add(legs);legs.material=marchMaterial;}else if(isGun(u)){crew=new T.InstancedMesh(soldier('line',team),lit,18);crew.frustumCulled=false;root.add(crew);crewLegs=new T.InstancedMesh(soldier('line',team,true),lit,18);crewLegs.frustumCulled=false;root.add(crewLegs);}
-  let rig=null;if(s.category!=='support'){const partMesh=type=>{const m=new T.InstancedMesh(rigGeometry(type,team),lit,max);m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);root.add(m);return m;};rig={left:partMesh('arm'),right:partMesh('arm'),weapon:partMesh(s.category==='cavalry'&&!['carabiner','cuirassier'].includes(u.kind)?'sabre':'musket')};}
-  const staff=new T.Group();if(['infantry','cavalry'].includes(s.category)){for(let i=0;i<3;i++){const person=new T.Mesh(wholeFigure(s.category==='cavalry'?'commander':i===0?'guard':'line',team),lit);person.position.set(-1.2,0,(i-1)*.7);staff.add(person);}const drum=new T.Mesh(cylinder(.16,.16,.23,10),new T.MeshStandardMaterial({color:'#c6a55e'}));drum.position.set(-.95,s.category==='cavalry'?.95:.43,.7);staff.add(drum);const sword=new T.Mesh(rigGeometry('sabre',team),lit);sword.position.set(-.8,s.category==='cavalry'?1.25:.6,-.7);staff.add(sword);}root.add(staff);
+  const nation=nationId(u.nation),root=new T.Group(),s=CLASSES[u.kind],max=establishment(u.kind);
+  const model=new T.InstancedMesh(buildUnitGeometry(u.kind,team,nation),lit,max);model.instanceMatrix.setUsage(T.DynamicDrawUsage);model.castShadow=false;model.frustumCulled=false;root.add(model);
+  let legs=null,crew=null,crewLegs=null;if(s.category!=='support'){legs=new T.InstancedMesh(s.category==='infantry'?soldier(u.kind,team,true,nation):horse(u.kind,team,true,nation),lit,max);legs.instanceMatrix.setUsage(T.DynamicDrawUsage);legs.frustumCulled=false;root.add(legs);legs.material=marchMaterial;}else if(isGun(u)){crew=new T.InstancedMesh(soldier('field',team,false,nation),lit,18);crew.frustumCulled=false;root.add(crew);crewLegs=new T.InstancedMesh(soldier('field',team,true,nation),lit,18);crewLegs.frustumCulled=false;root.add(crewLegs);}
+  let rig=null;if(s.category!=='support'){const partMesh=type=>{const m=new T.InstancedMesh(rigGeometry(type,team,nation,u.kind),lit,max);m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);root.add(m);return m;};rig={left:partMesh('arm'),right:partMesh('arm'),weapon:partMesh(s.category==='cavalry'&&!['carabiner','cuirassier'].includes(u.kind)?'sabre':'musket')};}
+  const staff=new T.Group();if(['infantry','cavalry'].includes(s.category)){for(let i=0;i<3;i++){const person=new T.Mesh(wholeFigure(s.category==='cavalry'?'commander':i===0?'guard':'line',team,nation),lit);person.position.set(-1.2,0,(i-1)*.7);staff.add(person);}const drum=new T.Mesh(cylinder(.16,.16,.23,10),new T.MeshStandardMaterial({color:'#c6a55e'}));drum.position.set(-.95,s.category==='cavalry'?.95:.43,.7);staff.add(drum);const sword=new T.Mesh(rigGeometry('sabre',team,nation,u.kind),lit);sword.position.set(-.8,s.category==='cavalry'?1.25:.6,-.7);staff.add(sword);}root.add(staff);
   const pole=new T.Mesh(cylinder(.02,.02,2.5,5),new T.MeshStandardMaterial({color:'#c3b48c'}));pole.position.set(-.6,1.25,-1);root.add(pole);
-  const flag=new T.Mesh(new T.PlaneGeometry(.75,.47,6,3),new T.MeshStandardMaterial({map:flagTexture(team),side:T.DoubleSide,roughness:1}));flag.position.set(-.23,2.22,-1);root.add(flag);
+  const flag=new T.Mesh(new T.PlaneGeometry(.75,.47,6,3),new T.MeshStandardMaterial({map:flagTexture(nation),side:T.DoubleSide,roughness:1}));flag.position.set(-.23,2.22,-1);root.add(flag);
   const selected=ring(2.2,'#edcf84');root.add(selected);selected.visible=false;
   const label=document.createElement('button');label.className='regiment-label';label.type='button';label.dataset.unit=u.id;label.innerHTML='<span class="regiment-banner">⚑</span><span class="regiment-name"></span><span class="regiment-health"><i></i></span><span class="regiment-morale"><i></i></span>';label.setAttribute('aria-label',CLASSES[u.kind].name);this.overlay.append(label);this.labels.set(u.id,label);
-  this.scene.add(root);const v={root,model,rig,staff,legs,crew,crewLegs,pole,flag,selected,label,x:u.x,z:u.y,angle:u.angle,kind:u.kind,team,lastShot:-99};this.units.set(u.id,v);return v;
+  this.scene.add(root);const v={root,model,rig,staff,legs,crew,crewLegs,pole,flag,selected,label,x:u.x,z:u.y,angle:u.angle,kind:u.kind,team,nation,lastShot:-99};this.units.set(u.id,v);return v;
  }
  emitSmoke(u,v,e,battle){
   v.lastShot=this.visualClock;
@@ -190,16 +201,16 @@ export class Battlefield3D{
   const speed=16*dt;if((this.keys.has('ArrowLeft')||this.keys.has('a')))this.pan(speed*12,0);if((this.keys.has('ArrowRight')||this.keys.has('d')))this.pan(-speed*12,0);if((this.keys.has('ArrowUp')||this.keys.has('w')))this.pan(0,speed*12);if((this.keys.has('ArrowDown')||this.keys.has('s')))this.pan(0,-speed*12);if(this.keys.has('q'))this.view.yaw+=dt;if(this.keys.has('e'))this.view.yaw-=dt;this.updateCamera();
   this.deployment.forEach((m,i)=>{m.visible=battle.phase==='deployment'&&i===myTeam&&!battle.deploymentZones?.some(z=>z.team===i);});
   const visibleUnits=allUnits(battle);const ids=new Set(visibleUnits.map(u=>u.id));for(const [id,v]of this.units)if(!ids.has(id)||visibleUnits.find(u=>u.id===id).kind!==v.kind){this.scene.remove(v.root);v.label.remove();this.units.delete(id);this.labels.delete(id);}
-  const movingUnits=new Set();for(const u of visibleUnits){let v=this.units.get(u.id),relative=u.team===myTeam?0:1;if(v&&v.team!==relative){this.scene.remove(v.root);v.label.remove();this.units.delete(u.id);v=null;}v??=this.makeRegiment(u,relative);const alive=u.hp>0&&!u.escaped;v.root.visible=alive;v.label.hidden=!alive;if(!alive)continue;
+  const movingUnits=new Set();for(const u of visibleUnits){let v=this.units.get(u.id),relative=u.team===myTeam?0:1;if(v&&(v.team!==relative||v.nation!==nationId(u.nation))){this.scene.remove(v.root);v.label.remove();this.units.delete(u.id);v=null;}v??=this.makeRegiment(u,relative);const alive=u.hp>0&&!u.escaped;v.root.visible=alive;v.label.hidden=!alive;if(!alive)continue;
    const lerp=1-Math.exp(-dt*18);v.x+=(u.x-v.x)*lerp;v.z+=(u.y-v.z)*lerp;v.angle+=shortestAngle(v.angle,u.angle)*lerp;v.root.position.set(v.x,groundHeight(v.x,v.z),v.z);v.root.rotation.y=-v.angle;
-   const count=displayCount(u);const layoutKey=`${u.formation}:${u.width}:${u.columns}:${u.spacing}:${JSON.stringify(u.frontage)}:${count}`;if(v.layoutKey!==layoutKey){v.layoutKey=layoutKey;v.layout=matchFormation(v.positions,formationLayout(u,count));}const layout=v.layout;const cameraDistance=this.camera.position.distanceTo(v.root.position);if(CLASSES[u.kind].category!=='support')v.model.geometry=cameraDistance<45&&this.quality==='high'?buildUnitGeometry(u.kind,relative):distantModel(u.kind,relative);v.model.count=count;if(v.rig)for(const m of Object.values(v.rig)){m.count=count;m.visible=cameraDistance<(this.quality==='high'?70:35);}v.staff.visible=count>0;if(v.legs){v.legs.count=count;v.legs.material=u.moving&&!paused?marchMaterial:lit;}
+   const count=displayCount(u);const layoutKey=`${u.formation}:${u.width}:${u.columns}:${u.spacing}:${JSON.stringify(u.frontage)}:${count}`;if(v.layoutKey!==layoutKey){v.layoutKey=layoutKey;v.layout=matchFormation(v.positions,formationLayout(u,count));}const layout=v.layout;const cameraDistance=this.camera.position.distanceTo(v.root.position);if(CLASSES[u.kind].category!=='support')v.model.geometry=cameraDistance<45&&this.quality==='high'?buildUnitGeometry(u.kind,relative,u.nation):distantModel(u.kind,relative,u.nation);v.model.count=count;if(v.rig)for(const m of Object.values(v.rig)){m.count=count;m.visible=cameraDistance<(this.quality==='high'?70:35);}v.staff.visible=count>0;if(v.legs){v.legs.count=count;v.legs.material=u.moving&&!paused?marchMaterial:lit;}
    for(let i=0;i<count;i++){v.positions??=[];const goal=supportPosition(u,layout[i],i),local=v.positions[i]??={...goal};local.x+=(goal.x-local.x)*Math.min(1,dt*2);local.z+=(goal.z-local.z)*Math.min(1,dt*2);const walk=u.moving&&!paused?Math.sin(this.visualClock*10+i*.6)*.025:0;const wx=v.x+Math.cos(v.angle)*local.x-Math.sin(v.angle)*local.z,wz=v.z+Math.sin(v.angle)*local.x+Math.cos(v.angle)*local.z,foot=groundHeight(wx,wz)-v.root.position.y;matrix.position.set(local.x-(isGun(u)?Math.max(0,.22-(this.visualClock-v.lastShot))*.5:0),foot+walk,local.z);const state=animationState(u,battle.time),melee=state==='sabre'||state==='bayonet';matrix.rotation.set(0,0,melee?Math.sin(this.visualClock*9+i)*.08:u.moving&&!paused?Math.sin(this.visualClock*10+i*.6)*.025:0);matrix.scale.setScalar(1);matrix.updateMatrix();v.model.setMatrixAt(i,matrix.matrix);if(v.legs){matrix.position.y=foot;matrix.rotation.z=u.moving&&!paused?Math.sin(this.visualClock*10+i*.6)*.12:0;matrix.updateMatrix();v.legs.setMatrixAt(i,matrix.matrix);}}
    const aim=visibleUnits.find(t=>t.id===(u.target??u.aimTarget));v.aimYaw=aim?shortestAngle(u.angle,Math.atan2(aim.y-u.y,aim.x-u.x)):0;
    if(v.rig?.weapon.visible)this.animateRig(v,u,layout,count,battle.time,paused);
    v.model.instanceMatrix.needsUpdate=true;if(v.legs)v.legs.instanceMatrix.needsUpdate=true;
    if(v.crew){v.crew.count=count*3;v.crewLegs.count=count*3;for(let i=0;i<count*3;i++){matrix.position.set(-.9-(i%3)*.25,0,(Math.floor(i/3)-(count-1)/2)*1.5+(i%3-1)*.25);matrix.rotation.set(0,0,0);matrix.scale.setScalar(1);matrix.updateMatrix();v.crew.setMatrixAt(i,matrix.matrix);v.crewLegs.setMatrixAt(i,matrix.matrix);}v.crew.instanceMatrix.needsUpdate=true;v.crewLegs.instanceMatrix.needsUpdate=true;}
    const flagPositions=v.flag.geometry.attributes.position;for(let i=0;i<flagPositions.count;i++)flagPositions.setZ(i,Math.sin(this.visualClock*4+flagPositions.getX(i)*6+u.id)*.055);flagPositions.needsUpdate=true;v.selected.visible=selected.has(u.id);if(CLASSES[u.kind].category==='infantry'){v.selected.scale.setScalar(1);const f=formationFootprint(u),corners=[[-f.halfDepth-.4,-f.halfWidth-.4],[f.halfDepth+.4,-f.halfWidth-.4],[f.halfDepth+.4,f.halfWidth+.4],[-f.halfDepth-.4,f.halfWidth+.4]],a=v.selected.geometry.attributes.position;for(let j=0;j<a.count;j++){const t=j/(a.count-1)*4,edge=Math.min(3,Math.floor(t)),k=t-edge,p=corners[edge],q=corners[(edge+1)%4];a.setXYZ(j,p[0]+(q[0]-p[0])*k,.08,p[1]+(q[1]-p[1])*k);}a.needsUpdate=true;v.selected.geometry.computeBoundingSphere();}else v.selected.scale.setScalar(formationRadius(u)/2.2);
-   const label=v.label,proj=this.project(v.x,v.z,3);label.hidden=!proj.visible;label.style.transform=`translate(${proj.x}px,${proj.y}px) translate(-50%,-100%)`;label.classList.toggle('condensed',!this.showNames&&this.view.distance>42);label.classList.toggle('hostile',u.team!==myTeam);label.classList.toggle('allied',owner!==null&&u.owner!==owner&&u.team===myTeam);label.classList.toggle('selected',selected.has(u.id));label.classList.toggle('routing',!!u.routed);text(label.querySelector('.regiment-name'),CLASSES[u.kind].name+(u.shattered?' · SHATTERED':u.routed?' · ROUTING':u.wavering?' · WAVERING':'')+' · '+strength(u)+(isGun(u)?' guns':''));label.querySelector('.regiment-health i').style.width=`${u.hp/CLASSES[u.kind].hp*100}%`;label.querySelector('.regiment-morale i').style.width=`${u.morale/CLASSES[u.kind].morale*100}%`;label.style.opacity=selected.has(u.id)||this.view.distance<72?'1':'.6';
+   const label=v.label,proj=this.project(v.x,v.z,3);label.hidden=!proj.visible;label.style.transform=`translate(${proj.x}px,${proj.y}px) translate(-50%,-100%)`;label.classList.toggle('condensed',!this.showNames&&this.view.distance>42);label.classList.toggle('hostile',u.team!==myTeam);label.classList.toggle('allied',owner!==null&&u.owner!==owner&&u.team===myTeam);label.classList.toggle('selected',selected.has(u.id));label.classList.toggle('routing',!!u.routed);text(label.querySelector('.regiment-name'),NATIONS[nationId(u.nation)].adjective+' '+CLASSES[u.kind].name+(u.shattered?' · SHATTERED':u.routed?' · ROUTING':u.wavering?' · WAVERING':'')+' · '+strength(u)+(isGun(u)?' guns':''));label.querySelector('.regiment-health i').style.width=`${u.hp/CLASSES[u.kind].hp*100}%`;label.querySelector('.regiment-morale i').style.width=`${u.morale/CLASSES[u.kind].morale*100}%`;label.style.opacity=selected.has(u.id)||this.view.distance<72?'1':'.6';
   }
   for(const impact of battle.effects??[])if(impact.type==='impact'&&!this.seenShots.has(impact.id)){this.seenShots.add(impact.id);this.impactSmoke(impact);}if(this.seenShots.size>1000)this.seenShots.clear();
   for(const e of this.effectsTracker.consume(battle))if(e.type==='shot'||e.type==='cannon'){const u=battle.units.find(u=>u.id===e.source)??battle.units.reduce((best,u)=>!best||Math.hypot(u.x-e.x,u.y-e.y)<Math.hypot(best.x-e.x,best.y-e.y)?u:best,null),v=u&&this.units.get(u.id);if(v){this.emitSmoke(u,v,e,battle);}}
@@ -218,7 +229,7 @@ export class Battlefield3D{
   this.projectileLines.forEach((line,i)=>{const p=shots[i];line.visible=!!p;if(!p)return;const t=clamp(1-p.remaining/p.duration,0,1),cannon=['field','heavy','howitzer'].includes(p.kind),arc=p.kind==='howitzer'?16:cannon?3:.3,a=line.geometry.attributes.position;for(let j=0;j<2;j++){const v=Math.max(0,t-(j?.035:0)),x=p.x+(p.x2-p.x)*v,z=p.y+(p.y2-p.y)*v,y=groundHeight(p.x,p.y)*(1-v)+groundHeight(p.x2,p.y2)*v+.65+4*arc*v*(1-v);a.setXYZ(j,x,y,z);}a.needsUpdate=true;line.geometry.computeBoundingSphere();});
  }
  animateRig(v,u,layout,count,time,paused){
-  const state=animationState(u,time),mounted=CLASSES[u.kind].category==='cavalry',height=mounted?.65:0,t=this.visualClock,melee=state==='sabre'||state==='bayonet';v.rig.weapon.geometry=rigGeometry(mounted&&(state==='sabre'||!['carabiner','cuirassier'].includes(u.kind))?'sabre':'musket',v.team);
+  const state=animationState(u,time),mounted=CLASSES[u.kind].category==='cavalry',height=mounted?.65:0,t=this.visualClock,melee=state==='sabre'||state==='bayonet';v.rig.weapon.geometry=rigGeometry(mounted&&(state==='sabre'||!['carabiner','cuirassier'].includes(u.kind))?'sabre':'musket',v.team,u.nation,u.kind);
   for(let i=0;i<count;i++){const p=v.positions[i]??layout[i],wx=v.x+Math.cos(v.angle)*p.x-Math.sin(v.angle)*p.z,wz=v.z+Math.sin(v.angle)*p.x+Math.cos(v.angle)*p.z,ground=groundHeight(wx,wz)-v.root.position.y,phase=t*8+i*.41;const aim=['aim','fire','bayonet'].includes(state),reload=state==='reload',drill=(time-(u.lastShot??-99))/Math.max(1,CLASSES[u.kind].reload);
    for(const [side,mesh]of [[-1,v.rig.left],[1,v.rig.right]]){matrix.position.set(p.x+.015,ground+.51+height,p.z+side*.155);matrix.rotation.set(0,0,reload?(drill<.22?.8:drill<.45?.2:drill<.78?.1+Math.sin(t*3)*.16:1.2):melee?1.2+Math.sin(phase)*.75:aim?1.55:u.moving?Math.sin(phase)*.3:.12);matrix.scale.setScalar(1);matrix.updateMatrix();mesh.setMatrixAt(i,matrix.matrix);}
    matrix.position.set(p.x+(melee?Math.sin(phase)*.16:0)+.1,ground+height+(aim?.49:reload?.4:.52),p.z-.2);matrix.rotation.set(0,state==='sabre'?Math.sin(phase)*.9:aim?-(v.aimYaw??0):0,aim?0:reload?(drill<.22?.7:1.4):melee?.15:1.25);if(state==='fire')matrix.position.x-=.1;matrix.updateMatrix();v.rig.weapon.setMatrixAt(i,matrix.matrix);
@@ -227,8 +238,7 @@ export class Battlefield3D{
  drawZones(battle,team,gm){this.zoneLines??=[];const zones=battle.deploymentZones??[];while(this.zoneLines.length<zones.length){const m=ring(1,'#b8caba');this.scene.add(m);this.zoneLines.push(m);}this.zoneLines.forEach((m,i)=>{const z=zones[i];m.visible=battle.phase==='deployment'&&!!z&&(gm||z.team===team);if(!z)return;const a=m.geometry.attributes.position,corners=[[z.x-z.width/2,z.y-z.height/2],[z.x+z.width/2,z.y-z.height/2],[z.x+z.width/2,z.y+z.height/2],[z.x-z.width/2,z.y+z.height/2]];for(let j=0;j<a.count;j++){const t=j/(a.count-1)*4,k=Math.min(3,Math.floor(t)),v=t-k,p=corners[k],q=corners[(k+1)%4],x=p[0]+(q[0]-p[0])*v,y=p[1]+(q[1]-p[1])*v;a.setXYZ(j,x,groundHeight(x,y)+.3,y);}a.needsUpdate=true;m.geometry.computeBoundingSphere();});}
  drawFog(battle,team,gm,now){if(!this.fogMesh){const canvas=document.createElement('canvas');canvas.width=canvas.height=512;this.fogCanvas=canvas;this.fogTexture=new T.CanvasTexture(canvas);const g=new T.PlaneGeometry(FIELD.width,FIELD.height,90,60);g.rotateX(-Math.PI/2);g.translate(FIELD.width/2,0,FIELD.height/2);const a=g.attributes.position;for(let i=0;i<a.count;i++)a.setY(i,groundHeight(a.getX(i),a.getZ(i))+.15);this.fogMesh=new T.Mesh(g,new T.MeshBasicMaterial({map:this.fogTexture,transparent:true,depthWrite:false,opacity:.85}));this.scene.add(this.fogMesh);}this.fogMesh.visible=!!battle.fogOfWar&&!gm;if(!this.fogMesh.visible||now<(this.nextFog??0))return;this.nextFog=now+250;const c=this.fogCanvas.getContext('2d');c.globalCompositeOperation='source-over';c.fillStyle='#101d22';c.fillRect(0,0,512,512);c.globalCompositeOperation='destination-out';for(const u of allUnits(battle).filter(u=>u.team===team&&u.hp>0&&!u.routed)){const x=u.x/FIELD.width*512,y=u.y/FIELD.height*512,r=Math.max(55,CLASSES[u.kind].range+15)/FIELD.width*512,g=c.createRadialGradient(x,y,r*.8,x,y,r);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.beginPath();c.ellipse(x,y,r,r*FIELD.width/FIELD.height,0,0,7);c.fill();}this.fogTexture.needsUpdate=true;}
  drawCorpses(battle){
-  this.corpseMeshes??=[];while(this.corpseMeshes.length<2){const team=this.corpseMeshes.length,parts=[];part(parts,box(.2,.22,.65),team?'#713e36':'#30465a',0,.13,0);part(parts,sphere(.09),'#b29472',0,.12,.39);part(parts,box(.1,.12,.35),'#aea996',-.065,.1,-.38);part(parts,box(.1,.12,.35),'#aea996',.065,.1,-.38);const mesh=new T.InstancedMesh(merge(parts),lit,500);mesh.frustumCulled=false;this.scene.add(mesh);this.corpseMeshes.push(mesh);}
-  for(const team of [0,1]){const list=(battle.corpses??[]).filter(c=>c.team===team).slice(-500),mesh=this.corpseMeshes[team];mesh.count=list.length;list.forEach((c,i)=>{matrix.position.set(c.x,groundHeight(c.x,c.y)+.025,c.y);matrix.rotation.set(0,c.angle,0);matrix.scale.setScalar(1);matrix.updateMatrix();mesh.setMatrixAt(i,matrix.matrix);});mesh.instanceMatrix.needsUpdate=true;}
+  this.corpseMeshes??=new Map();for(const [nation,n]of Object.entries(NATIONS)){let mesh=this.corpseMeshes.get(nation);if(!mesh){const parts=[];part(parts,box(.2,.22,.65),n.coat,0,.13,0);part(parts,sphere(.09),'#b29472',0,.12,.39);for(const side of [-1,1])part(parts,box(.1,.12,.35),n.trousers,side*.065,.1,-.38);mesh=new T.InstancedMesh(merge(parts),lit,500);mesh.frustumCulled=false;this.scene.add(mesh);this.corpseMeshes.set(nation,mesh);}const list=(battle.corpses??[]).filter(c=>nationId(c.nation)===nation).slice(-500);mesh.count=list.length;list.forEach((c,i)=>{matrix.position.set(c.x,groundHeight(c.x,c.y)+.025,c.y);matrix.rotation.set(0,c.angle,0);matrix.scale.setScalar(1);matrix.updateMatrix();mesh.setMatrixAt(i,matrix.matrix);});mesh.instanceMatrix.needsUpdate=true;}
  }
  drawMinimap(battle,team,owner){
   const c=this.minimap.getContext('2d'),w=this.minimap.width,h=this.minimap.height,point=(x,y)=>[x/FIELD.width*w,y/FIELD.height*h];c.fillStyle='#364332';c.fillRect(0,0,w,h);

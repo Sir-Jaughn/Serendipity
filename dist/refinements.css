@@ -9,3 +9,5 @@
 #tacticalMap{aspect-ratio:3/2;touch-action:none}.minimap-panel{width:240px}.camera-controls{flex-wrap:wrap;max-width:calc(100% - 290px)}.camera-controls button{min-width:34px}.orders{flex-wrap:wrap}#drawFormation{border-color:#d1b46d}
 
 .gm-seat{grid-column:1/-1;border:1px solid #c7aa62;background:#24372d;padding:14px;color:#e9d49d}.player-seat .seat-ready{color:#dfc27e}
+
+.nation-choice{display:flex;align-items:center;gap:14px;margin-bottom:18px;color:#e5c57d}.nation-choice select{min-width:210px}.lobby-controls{flex-wrap:wrap}.lobby-controls label{min-width:170px}

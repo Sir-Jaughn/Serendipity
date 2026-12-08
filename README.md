@@ -1,10 +1,22 @@
 # Serendipity: Corps of War
 
-A standalone 3D tactical battle prototype with solo skirmishes and **1v1, 2v2, 3v3, or 4v4 online battles**. Each player commands a separate corps: up to ten military units plus a commander. A full 4v4 match can contain 80 military units and eight commanders.
+A standalone 3D tactical battle prototype with solo skirmishes and **online battles with 1?4 players per side, including unequal teams**. Each player commands a separate corps: up to ten military units plus a commander. A full 4v4 match can contain 80 military units and eight commanders.
 
 The WebGL battlefield displays individual infantry, mounted cavalry, cannon batteries with crews, support wagons, standards, shadows and firing smoke. Troops form visible lines, columns, squares or open order. Figures represent regiment strength rather than independently simulated soldiers: a full infantry regiment displays 240 men, cavalry 100 horsemen, and a battery six guns. They disappear proportionally as HP falls. Combat, unit ownership and networking still run at regiment level.
 
 The HUD floats over the full field. Unit details appear only when selected; the minimap and camera controls remain accessible. Graphics and models are original procedural geometry, with locally bundled Three.js. A WebGL 2 capable browser is required.
+
+## Version 0.8: five national identities
+
+Choose Great Britain, the Austrian Empire, the Russian Empire, the French Empire or the Kingdom of Prussia. Solo muster provides your nation and enemy nation selectors. Online, each commander chooses a nation independently before Ready; allied corps can represent different nations. The server locks identity when ready, preserves it on reconnect and applies it to each regiment and escort. Nation choice changes appearance only; all existing class stats and corps capacity rules are retained.
+
+Battlefield models use national coats, facings, trousers, cavalry dress and distinct shako, kiwer, busby, bearskin, czapka, helmet and bicorne shapes. Artillery crews and command staff inherit their corps identity. Standards have simplified national/regimental motifs; relationship colors remain on labels, HP bars, selection and minimap. Bounded corpse rendering retains the fallen corps' nation. Models remain shared instanced low-poly geometry.
+
+Sixty new painted portraits (12 per nation) cover infantry, cavalry, commanders, gunners and support. The three artillery classes share their nation's gunner portrait. Full generated atlases are retained locally in `../portrait-source-art/`; optimized game assets are in `dist/assets/portraits/nations/`. Built-in image generation prompts are saved in that folder's `PROMPTS.md`.
+
+These are representative early-1810s-inspired identities, not a regiment-by-regiment historical database. The reference sheets supplied by the user include fictional Neuhessland examples; those were used for presentation/detail, not treated as uniforms of all five historical nations. Generic gameplay slots are retained: British armored cavalry uses heavy-dragoon dress, and its lancer slot is a later-style visual adaptation. Standards are simplified and do not claim exact regimental heraldry. Uniform background references: [British painting guide](https://www.baccus6mm.com/_paintingguides/NAP_Britain.pdf), [French infantry dress](https://www.vestes-bellica.com/en/focus-areas/the-french-army/the-uniforms-of-the-french-army-under-napoleon-i-1800-1815-the-line-infantry-part-i), and the supplied uniform sheets.
+
+GM reinforcements include their own nation selector. Transferring control preserves the regiment's national identity. Existing fog, unequal teams and independent GM seating continue to apply. Protocol 6 requires a hard refresh after deployment.
 
 ## Version 0.7: larger battles, morale and independent Game Master
 

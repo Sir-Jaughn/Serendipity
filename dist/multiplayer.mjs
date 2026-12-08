@@ -1,3 +1,4 @@
+import {FIELD} from './data.mjs';
 // Room transport only: battle simulation and command authorization run on the server.
 export class Multiplayer{
  constructor(onChange,onError){this.onChange=onChange;this.onError=onError;this.socket=null;this.room=null;this.id=null;this.token=null;this.code=null;this.base=null;this.connected=false;this.retry=0;this.intent=null;this.stopped=true;this.timer=null;}
@@ -14,7 +15,7 @@ export class Multiplayer{
  }
  open(){
   if(this.stopped)return;const ws=new WebSocket(this.base.replace(/^http/,'ws')+'/ws');this.socket=ws;
-  ws.onopen=()=>{if(ws!==this.socket)return;this.connected=true;this.retry=0;this.handshaking=true;ws.send(JSON.stringify(this.token?{type:'resume',code:this.code,token:this.token}:this.intent));this.onChange(this);};
+  ws.onopen=()=>{if(ws!==this.socket)return;this.connected=true;this.retry=0;this.handshaking=true;ws.send(JSON.stringify({...(this.token?{type:'resume',code:this.code,token:this.token}:this.intent),protocol:FIELD.protocol}));this.onChange(this);};
   ws.onmessage=e=>{
    if(ws!==this.socket)return;let msg;try{msg=JSON.parse(e.data);}catch{return;}
    if(msg.type==='welcome'){this.handshaking=false;this.id=msg.id;this.token=msg.token;this.code=msg.code;this.save();}

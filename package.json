@@ -1,6 +1,6 @@
 {
   "name": "serendipity-corps-of-war",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Serendipity 3D tactical battles with visible troop formations and online play up to 4v4",
   "type": "module",
@@ -9,15 +9,16 @@
   },
   "scripts": {
     "start": "node server.mjs",
-    "test": "node test.mjs && node --test multiplayer.test.mjs fieldmath.test.mjs",
+    "test": "node test.mjs && node --test multiplayer.test.mjs fieldmath.test.mjs presentation.test.mjs",
     "build": "node scripts/build-client.mjs",
-    "check": "node --check dist/app.mjs && node --check dist/battlefield.mjs && node --check dist/fieldmath.mjs && node --check dist/multiplayer.mjs && node --check server.mjs"
+    "check": "node --check dist/app.mjs && node --check dist/battlefield.mjs && node --check dist/audio.mjs && node --check dist/hud.mjs && node --check dist/presentation.mjs && node --check dist/fieldmath.mjs && node --check dist/multiplayer.mjs && node --check server.mjs"
   },
   "dependencies": {
     "three": "^0.187.0",
     "ws": "^8.18.3"
   },
   "devDependencies": {
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "linkedom": "^0.18.15"
   }
 }

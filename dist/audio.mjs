@@ -1,0 +1,29 @@
+import {EffectTracker} from './presentation.mjs';
+export function spatialMix(source,listener){const distance=Math.hypot(source.x-listener.x,source.y-listener.z);return {gain:Math.max(.12,1/(1+distance/35)),pan:Math.max(-1,Math.min(1,(source.x-listener.x)/50))};}
+export class BattleAudio{
+ constructor({AudioClass=globalThis.Audio,ContextClass=globalThis.AudioContext??globalThis.webkitAudioContext}={}){
+  this.ContextClass=ContextClass;this.context=null;this.unlocked=false;this.muted=false;this.musicVolume=.22;this.effectsVolume=.5;this.tracker=new EffectTracker();this.nextMusket=0;this.nextCannon=0;this.nextMarch=0;this.phase=null;
+  this.music=AudioClass?new AudioClass('assets/audio/malbrough.mp3'):null;if(this.music){this.music.loop=true;this.music.preload='metadata';this.music.volume=this.musicVolume;this.music.addEventListener?.('error',()=>{this.musicFailed=true;});}
+ }
+ async unlock(){
+  if(!this.context&&this.ContextClass){this.context=new this.ContextClass();this.master=this.context.createGain();this.limiter=this.context.createDynamicsCompressor();this.limiter.threshold.value=-12;this.limiter.ratio.value=8;this.master.connect(this.limiter);this.limiter.connect(this.context.destination);this.master.gain.value=this.effectsVolume;const n=this.context.sampleRate*2;this.noise=this.context.createBuffer(1,n,this.context.sampleRate);const a=this.noise.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;}
+  if(this.context?.state==='suspended')await this.context.resume();this.unlocked=true;this.applyVolume();if(!this.muted&&this.music){try{await this.music.play();this.musicBlocked=false;}catch{this.musicBlocked=true;}}
+ }
+ applyVolume(){if(this.master)this.master.gain.value=this.muted?0:this.effectsVolume;if(this.music){this.music.volume=this.musicVolume;this.music.muted=this.muted;}}
+ setMusic(value){this.musicVolume=Math.max(0,Math.min(1,Number(value)||0));this.applyVolume();}
+ setEffects(value){this.effectsVolume=Math.max(0,Math.min(1,Number(value)||0));this.applyVolume();}
+ setMuted(value){this.muted=!!value;this.applyVolume();if(!this.muted&&this.unlocked)this.unlock();}
+ tone(frequency,duration,gain,delay=0,type='sine',pan=0){if(!this.context||this.muted)return;const c=this.context,t=c.currentTime+delay,o=c.createOscillator(),g=c.createGain(),p=c.createStereoPanner();o.type=type;o.frequency.setValueAtTime(frequency,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,frequency*.55),t+duration);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,gain),t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+duration);p.pan.value=pan;o.connect(g);g.connect(p);p.connect(this.master);o.start(t);o.stop(t+duration+.02);o.onended=()=>{o.disconnect();g.disconnect();p.disconnect();};}
+ burst(duration,gain,cutoff,pan=0,delay=0){if(!this.context||!this.noise||this.muted)return;const c=this.context,t=c.currentTime+delay,s=c.createBufferSource(),g=c.createGain(),f=c.createBiquadFilter(),p=c.createStereoPanner();s.buffer=this.noise;f.type='lowpass';f.frequency.setValueAtTime(cutoff,t);f.frequency.exponentialRampToValueAtTime(140,t+duration);g.gain.setValueAtTime(Math.max(.001,gain),t);g.gain.exponentialRampToValueAtTime(.0001,t+duration);p.pan.value=pan;s.connect(f);f.connect(g);g.connect(p);p.connect(this.master);s.start(t,Math.random()*.6);s.stop(t+duration);s.onended=()=>{s.disconnect();g.disconnect();f.disconnect();p.disconnect();};}
+ shot(effect,listener){if(!this.unlocked||this.muted||!this.context)return;const mix=spatialMix(effect,listener),t=this.context.currentTime;if(effect.type==='cannon'){
+   if(t<this.nextCannon)return;this.nextCannon=t+.12;this.burst(1.4,.75*mix.gain,1800,mix.pan);this.tone(75,.8,.65*mix.gain,0,'sine',mix.pan);this.burst(.7,.14*mix.gain,600,-mix.pan,.22);
+  }else if(effect.type==='shot'){
+   if(t<this.nextMusket)return;this.nextMusket=t+.055;for(let i=0;i<3;i++){this.burst(.22,.25*mix.gain,4200,mix.pan,i*.025);this.tone(170,.13,.14*mix.gain,i*.025,'triangle',mix.pan);}
+  }
+ }
+ update(battle,view,paused=false){
+  const effects=this.tracker.consume(battle);if(!this.unlocked||this.muted||paused)return;for(const e of effects)if(e.type==='shot'||e.type==='cannon')this.shot(e,view);
+  if(this.context&&battle.phase==='battle'&&this.context.currentTime>=this.nextMarch){const close=battle.units.filter(u=>u.hp>0&&u.moving&&Math.hypot(u.x-view.x,u.y-view.z)<45);if(close.length){const cavalry=close.some(u=>['hussar','lancer','cuirassier','carabiner'].includes(u.kind));this.tone(cavalry?105:155,.055,cavalry?.045:.025,0,'triangle');if(cavalry)this.tone(130,.055,.035,.12,'triangle');}this.nextMarch=this.context.currentTime+.35;}
+  if(battle.phase==='result'&&this.phase!=='result'){for(let i=0;i<3;i++)this.tone([330,415,495][i],.6,.08,i*.2,'triangle');}this.phase=battle.phase;
+ }
+}

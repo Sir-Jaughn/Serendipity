@@ -4,16 +4,19 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {WebSocketServer,WebSocket} from 'ws';
 import {RoomManager} from './rooms.mjs';
+import {FIELD} from './dist/data.mjs';
+
+export function byteRange(header,length){if(!header)return null;const m=/^bytes=(\d*)-(\d*)$/.exec(header);if(!m||(!m[1]&&!m[2])||length<1)return false;let start,end;if(!m[1]){const n=Number(m[2]);if(!Number.isSafeInteger(n)||n<1)return false;start=Math.max(0,length-n);end=length-1;}else{start=Number(m[1]);end=m[2]?Number(m[2]):length-1;}if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||start>=length||end<start)return false;return {start,end:Math.min(end,length-1)};}
 
 export async function startServer({port=Number(process.env.PORT)||4173,host=process.env.HOST||'0.0.0.0',tickMs=50,broadcastMs=100}={}){
  const root=fileURLToPath(new URL('./dist/',import.meta.url));const manager=new RoomManager();
- const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.mjs':'text/javascript','.png':'image/png','.svg':'image/svg+xml','.txt':'text/plain; charset=utf-8'};
+ const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.mjs':'text/javascript','.png':'image/png','.svg':'image/svg+xml','.txt':'text/plain; charset=utf-8','.mp3':'audio/mpeg'};
  const server=http.createServer(async(req,res)=>{
   let pathname;try{pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);}catch{res.writeHead(400);res.end();return;}
-  if(pathname==='/health'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,multiplayer:true,maxPlayers:8,maxTeam:4,rooms:manager.rooms.size}));return;}
+  if(pathname==='/health'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,multiplayer:true,maxPlayers:8,maxTeam:4,rooms:manager.rooms.size,field:FIELD}));return;}
   const file=path.resolve(root,'.'+(pathname==='/'?'/index.html':pathname));
   if(!file.startsWith(path.resolve(root)+path.sep)||!Object.hasOwn(mime,path.extname(file))){res.writeHead(404);res.end('Not found');return;}
-  try{const data=await readFile(file);res.writeHead(200,{'Content-Type':mime[path.extname(file)],'X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','Cache-Control':'no-cache'});res.end(data);}catch{res.writeHead(404);res.end('Not found');}
+  try{const data=await readFile(file),range=byteRange(req.headers.range,data.length);if(range===false){res.writeHead(416,{'Content-Range':`bytes */${data.length}`});res.end();return;}const headers={'Content-Type':mime[path.extname(file)],'X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','Cache-Control':'no-cache','Accept-Ranges':'bytes','Content-Length':range?range.end-range.start+1:data.length};if(range)headers['Content-Range']=`bytes ${range.start}-${range.end}/${data.length}`;res.writeHead(range?206:200,headers);res.end(req.method==='HEAD'?undefined:range?data.subarray(range.start,range.end+1):data);}catch{res.writeHead(404);res.end('Not found');}
  });
  const wss=new WebSocketServer({noServer:true,maxPayload:8192,perMessageDeflate:false});
  const counts=new Map();
@@ -35,6 +38,7 @@ export async function startServer({port=Number(process.env.PORT)||4173,host=proc
    try{
     const msg=JSON.parse(raw.toString());if(!msg||typeof msg!=='object'||Array.isArray(msg))throw new Error('Invalid message.');
     if(['create','join','resume'].includes(msg.type)){
+     if(msg.protocol!==FIELD.protocol)throw new Error('The game has been updated. Reload this page with Ctrl+F5 before joining.');
      if(ws.room)throw new Error('Leave your current room first.');let result;
      if(msg.type==='create')result=manager.create(msg.name);
      if(msg.type==='join'){const room=manager.get(msg.code);result={room,player:manager.join(room.code,msg.name)};}

@@ -1,5 +1,5 @@
-import {CLASSES} from './data.mjs';
-export function groundHeight(x,z){return .16*Math.sin(x*.12)*Math.cos(z*.15)+1.6*Math.exp(-((x-53)**2/110+(z-31)**2/90))+.22*Math.sin(x*.05+z*.09);}
+import {CLASSES,TERRAINS} from './data.mjs';
+export function groundHeight(x,z){let h=.38*Math.sin(x*.055)*Math.cos(z*.067)+.24*Math.sin(x*.037+z*.049);for(const t of TERRAINS)if(t.type==='ridge')h+=(t.height??2)*Math.exp(-((x-t.x)**2/(t.rx*t.rx)+(z-t.y)**2/(t.ry*t.ry)));return h;}
 export function displayCount(u){const s=CLASSES[u.kind];if(u.hp<=0)return 0;const max=s.category==='infantry'?48:s.category==='cavalry'?18:['field','heavy','howitzer'].includes(u.kind)?3:1;return Math.max(1,Math.ceil(max*u.hp/s.hp));}
 export function formationLayout(u,count=displayCount(u)){
  const s=CLASSES[u.kind],cavalry=s.category==='cavalry',gap=cavalry?.63:.31;

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {WebSocket} from 'ws';
 import {RoomManager,validateCorps} from './rooms.mjs';
-import {DEFAULT_ARMY,PRESETS} from './dist/data.mjs';
+import {DEFAULT_ARMY,PRESETS,FIELD} from './dist/data.mjs';
 import {startServer} from './server.mjs';
 import {Multiplayer} from './dist/multiplayer.mjs';
 
@@ -31,7 +31,7 @@ test('Deployment and commands protect ownership on both teams',()=>{
  assert.equal(p.team,1);
  assert.throws(()=>m.handle(room,p,{type:'command',action:'move',ids:[other.id],point:{x:90,y:20}}),/own corps/);
  assert.throws(()=>m.handle(room,p,{type:'command',action:'move',ids:[own.id],point:{x:10,y:20}}),/team zone/);
- m.handle(room,p,{type:'command',action:'move',ids:[own.id],point:{x:85,y:20}});assert.equal(own.x,85);
+ m.handle(room,p,{type:'command',action:'move',ids:[own.id],point:{x:FIELD.width-15,y:20}});assert.equal(own.x,FIELD.width-15);
  room.players.forEach(p=>m.handle(room,p,{type:'deployed',ready:true}));assert.equal(room.phase,'battle');
  m.handle(room,p,{type:'command',action:'move',ids:[own.id],point:{x:55,y:25}});assert.equal(own.order,'move');
  const old=own.x;m.tick(.05);assert.ok(own.x<old,'red human order must run without enemy AI overwriting it');
@@ -69,7 +69,7 @@ test('Four corps per side exchange fire under human-issued orders with valid com
 class Client{
  constructor(url){this.ws=new WebSocket(url);this.messages=[];this.waiters=[];this.ws.on('message',raw=>{const m=JSON.parse(raw);this.messages.push(m);for(const w of [...this.waiters])if(w.predicate(m)){this.waiters.splice(this.waiters.indexOf(w),1);clearTimeout(w.timeout);w.resolve(m);}});}
  async open(){await new Promise((resolve,reject)=>{this.ws.once('open',resolve);this.ws.once('error',reject);});}
- send(m){this.ws.send(JSON.stringify(m));}
+ send(m){this.ws.send(JSON.stringify({protocol:FIELD.protocol,...m}));}
  wait(predicate,from=0){const found=this.messages.slice(from).find(predicate);if(found)return Promise.resolve(found);return new Promise((resolve,reject)=>{const w={predicate,resolve,timeout:setTimeout(()=>{this.waiters=this.waiters.filter(x=>x!==w);reject(new Error('Timed out waiting for room message'));},5000)};this.waiters.push(w);});}
 }
 test('Eight real WebSocket clients join, deploy, receive shared state, reject forgery, and resume',async()=>{
@@ -79,6 +79,7 @@ test('Eight real WebSocket clients join, deploy, receive shared state, reject fo
   for(let i=0;i<8;i++){const c=new Client(url);clients.push(c);await c.open();c.send(i?{type:'join',code:clients[0].welcome.code,name:'Player '+i}:{type:'create',name:'Host'});c.welcome=await c.wait(m=>m.type==='welcome');}
   const code=clients[0].welcome.code;
   const ninth=new Client(url);clients.push(ninth);await ninth.open();ninth.send({type:'join',code,name:'Overflow'});assert.match((await ninth.wait(m=>m.type==='error')).message,/full/);
+  const oldClient=new Client(url);clients.push(oldClient);await oldClient.open();oldClient.send({type:'create',protocol:0,name:'Old version'});assert.match((await oldClient.wait(m=>m.type==='error')).message,/updated/);
   const eight=clients.slice(0,8);eight.forEach(c=>c.send({type:'ready',ready:true}));await eight[0].wait(m=>m.type==='state'&&m.room.players.every(p=>p.ready)&&m.room.players.length===8);
   eight[0].send({type:'start'});
   const states=await Promise.all(eight.map(c=>c.wait(m=>m.type==='state'&&m.room.phase==='deployment')));

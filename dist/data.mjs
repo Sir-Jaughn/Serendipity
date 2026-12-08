@@ -1,4 +1,7 @@
 export const TYPES={infantry:{label:'Infantry',capacity:5},cavalry:{label:'Cavalry',capacity:3},support:{label:'Artillery / Support',capacity:2}};
+export const FIELD=Object.freeze({width:160,height:100,deployment:36,protocol:2});
+export const insideField=p=>!!p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=FIELD.width&&p.y>=0&&p.y<=FIELD.height;
+export const deploymentBounds=team=>({minX:team?FIELD.width-FIELD.deployment:0,maxX:team?FIELD.width:FIELD.deployment,minY:0,maxY:FIELD.height});
 // Values transcribed from Corps_System_Expanded_Illustrated_Roster.pdf, pp. 3–9.
 const make=(name,category,hp,morale,speed,armor,melee,charge,ranged,range,reload,ammo,portrait,role,ability,description)=>({name,category,hp,morale,speed,armor,melee,charge,ranged,range,reload,ammo,portrait,role,ability,description});
 export const CLASSES={
@@ -19,5 +22,8 @@ export const CLASSES={
 export function composition(blocks=['infantry','cavalry','support']){return blocks.flatMap((destination,origin)=>Array.from({length:Math.min([5,3,2][origin],TYPES[destination].capacity)},(_,i)=>({origin,destination,slot:i})));}
 export const DEFAULT_ARMY=['line','line','light','grenadier','guard','hussar','cuirassier','lancer','field','medical'];
 export const PRESETS={mixed:{name:'Mixed corps',blocks:['infantry','cavalry','support'],army:DEFAULT_ARMY},foot:{name:'Infantry corps',blocks:['infantry','infantry','infantry'],army:['line','line','light','grenadier','guard','line','line','guard','light','grenadier']},horse:{name:'Cavalry corps',blocks:['cavalry','cavalry','cavalry'],army:['hussar','cuirassier','lancer','carabiner','cuirassier','lancer','hussar','carabiner']},guns:{name:'Artillery corps',blocks:['support','support','support'],army:['field','heavy','howitzer','field','ammo','medical']}};
-export const TERRAINS=[{type:'forest',x:36,y:17,rx:7,ry:8},{type:'forest',x:65,y:42,rx:9,ry:7},{type:'ridge',x:52,y:31,rx:8,ry:7},{type:'mud',x:48,y:49,rx:8,ry:3}];
+// v0.4 balance requested for the expanded battlefield. The source roster remains above.
+export const RANGE_BALANCE={line:14,light:22,grenadier:12,guard:14,cuirassier:8,carabiner:12,field:36,heavy:48,howitzer:40};
+for(const [kind,range]of Object.entries(RANGE_BALANCE))CLASSES[kind].range=range;
+export const TERRAINS=[{type:'forest',x:47,y:25,rx:11,ry:13},{type:'forest',x:105,y:74,rx:15,ry:12},{type:'forest',x:130,y:25,rx:9,ry:11},{type:'ridge',x:80,y:50,rx:17,ry:13,height:4.2},{type:'ridge',x:120,y:60,rx:16,ry:11,height:2.6},{type:'ridge',x:37,y:73,rx:17,ry:10,height:2.2},{type:'mud',x:82,y:83,rx:14,ry:5}];
 export function terrainAt(x,y){return TERRAINS.find(t=>((x-t.x)/t.rx)**2+((y-t.y)/t.ry)**2<1)?.type??'grass';}

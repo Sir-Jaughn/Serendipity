@@ -1,0 +1,24 @@
+import {CLASSES,terrainAt} from './data.mjs';
+import {active,isGun,isWagon} from './engine.mjs';
+import {stableHTML,text} from './presentation.mjs';
+const bar=(key,name)=>`<div><div class="stat-row"><span>${name}</span><span data-value="${key}"></span></div><div class="bar ${key==='health'?'':key}"><i data-bar="${key}"></i></div></div>`;
+export function refreshUnitCard(element,unit,selected){element.classList.toggle('selected',!!selected);element.classList.toggle('routed',!!unit.routed);element.classList.toggle('dead',unit.hp<=0);const fill=element.querySelector('.card-hp i'),width=unit.hp/CLASSES[unit.kind].hp*100+'%';if(fill&&fill.style.width!==width)fill.style.width=width;}
+export class UnitPanel{
+ constructor(element){this.element=element;this.current=null;this.options={};element.addEventListener('change',e=>{const u=this.resolve();if(u&&e.target.id==='formationSelect')this.options.onFormation(u,e.target.value);});element.addEventListener('click',e=>{const u=this.resolve();if(!u)return;if(e.target.closest('#fireToggle'))this.options.onFire(u);if(e.target.closest('#abilityButton'))this.options.onAbility(u);});}
+ resolve(){return this.current?(this.options.resolveUnit?.(this.current.id)??this.current):null;}
+ update(units,options={}){
+  this.options=options;this.current=units.length===1?units[0]:null;const panel=this.element;
+  if(options.commander){stableHTML(panel,'commander','<div class="unit-heading"><span class="crest">⚑</span><div><span class="role">CORPS COMMAND</span><h2>Commander</h2></div></div><p class="unit-perk">The command aura reaches 9 distance units. Allies inside take 15% less morale damage and recover morale when clear of enemies.</p><p class="unit-perk">Select Move, then click a position, or right-click the field.</p>');return;}
+  if(!units.length){stableHTML(panel,'empty','<div class="selection-empty"><span class="sigil">✦</span><p>Select a regiment<br>to inspect and issue orders.</p></div>');return;}
+  if(units.length>1){stableHTML(panel,'group','<span class="role">FORMATION GROUP</span><h2 data-group-count></h2>'+bar('health','Combined HP')+'<p class="unit-perk">Issue an order to the selected corps. Shift-click adds individual regiments.</p>');text(panel.querySelector('[data-group-count]'),units.length+' regiments selected');this.bar('health',units.reduce((n,u)=>n+u.hp,0),units.reduce((n,u)=>n+CLASSES[u.kind].hp,0));return;}
+  const u=units[0],s=CLASSES[u.kind],manual=['line','guard','field'].includes(u.kind);
+  stableHTML(panel,`unit:${u.id}:${u.kind}`,`<div class="unit-heading"><img src="assets/${s.portrait}.png" alt="${s.name}"><div><span class="role">${s.role}</span><h2>${s.name}</h2><span class="unit-status" data-status></span></div></div><div class="stat-bars">${bar('health','Health')}${bar('morale','Morale')}${bar('stamina','Stamina')}</div><div class="unit-stats"><span>Ammo <b data-ammo></b></span><span>Range <b>${s.range||'—'}</b></span><span>Armor <b>${s.armor*100}%</b></span><span>${isWagon(u)?'Stock':'Reload'} <b data-reload></b></span></div><div class="unit-controls">${s.category==='infantry'?'<label>Formation<select id="formationSelect"><option value="line">Line</option><option value="column">Column</option><option value="open">Open order</option><option value="square">Square</option></select></label>':''}${s.ranged?'<button id="fireToggle"></button>':''}${manual?'<button id="abilityButton"></button>':''}</div><div class="unit-perk"><strong>${s.ability}${manual?'':' · automatic'}</strong>${s.description}</div>`);
+  const status=u.hp<=0?'Destroyed':u.routed?'Routing':u.moving?'Moving':isGun(u)&&u.deploy<u.deployRequired?`Deploying ${Math.ceil(u.deployRequired-u.deploy)}s`:u.order==='charge'?'Charging':u.order==='attack'?'Engaging':'Holding';
+  text(panel.querySelector('[data-status]'),status+' · '+terrainAt(u.x,u.y));this.bar('health',u.hp,s.hp);this.bar('morale',u.morale,s.morale);this.bar('stamina',u.stamina,100);
+  text(panel.querySelector('[data-ammo]'),s.ammo?u.ammo+'/'+s.ammo:'—');text(panel.querySelector('[data-reload]'),isWagon(u)?u.stock:u.reload>0?Math.ceil(u.reload)+'s':'Ready');
+  const formation=panel.querySelector('#formationSelect');if(formation&&formation.ownerDocument.activeElement!==formation)formation.value=u.formation;
+  text(panel.querySelector('#fireToggle'),'Fire at will: '+(u.fireAtWill?'On':'Off'));
+  const button=panel.querySelector('#abilityButton');if(button){button.disabled=!active(u)||u.abilityCooldown>0||u.volley||options.phase!=='battle';text(button,u.volley?'Volley armed':u.abilityCooldown>0?s.ability+' · '+Math.ceil(u.abilityCooldown)+'s':s.ability+' [V]');}
+ }
+ bar(key,value,max){text(this.element.querySelector(`[data-value="${key}"]`),Math.ceil(value)+' / '+max);const el=this.element.querySelector(`[data-bar="${key}"]`);const width=Math.max(0,Math.min(100,value/max*100))+'%';if(el&&el.style.width!==width)el.style.width=width;}
+}

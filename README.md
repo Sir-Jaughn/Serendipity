@@ -6,6 +6,30 @@ The WebGL battlefield displays individual infantry, mounted cavalry, cannon batt
 
 The HUD floats over the full field. Unit details appear only when selected; the minimap and camera controls remain accessible. Graphics and models are original procedural geometry, with locally bundled Three.js. A WebGL 2 capable browser is required.
 
+## Version 0.4: expanded field and audio
+
+The playable area is now **160 × 100 distance units** (2.67 times the original area), with multiple ridges, valleys and woodland. Camera panning, minimap navigation, two-finger pan/pinch and the on-screen direction buttons cover the entire field. Figures and gun crews follow the ground height individually.
+
+| Unit | Previous range | Current range |
+| --- | ---: | ---: |
+| Line Infantry | 8 | 14 |
+| Light Infantry | 10 | 22 |
+| Grenadiers | 7 | 12 |
+| Guard Infantry | 8 | 14 |
+| Cuirassier | 5 | 8 |
+| Carabiner | 7 | 12 |
+| Field Cannon | 18 | 36 |
+| Heavy Cannon | 24 | 48 |
+| Howitzer | 20 | 40 |
+
+These range overrides are explicit playtest balance changes requested after the original roster transcription, applied equally to solo and online play. The howitzer's minimum firing distance remains 5.
+
+The gray/normal card blinking was caused by an undefined routing flag being passed to `classList.toggle`. Flags are now initialized and explicitly converted to booleans. The inspector, deployment panel and dispatches retain their DOM nodes; unchanged canvas sizes do not reset the drawing buffer. Overlapping deployment ground planes and HUD backdrop blur have been removed. Muzzle flashes default to off and can be enabled in Audio settings.
+
+**Music:** the user-supplied recording of *Malbrough s'en va-t-en guerre*, included at `dist/assets/audio/malbrough.mp3`. Music begins after a user click, respecting browser autoplay rules. Sound on/off and separate Music / Battle sounds volume controls are available. Gunfire, cannon reports, footsteps and hoof beats are synthesized locally using Web Audio; they do not require external sound downloads. Each shot triggers its smoke and audio once, even across repeated network snapshots. Music is served with byte-range support for normal browser playback and seeking.
+
+The new map uses multiplayer protocol version 2. Old open clients are asked to reload rather than joining with obsolete bounds or ranges. Reload after deployment; existing in-memory rooms are restarted by a server redeploy.
+
 ## Run
 
 Requires Node.js 20 or newer; Node.js 22 is recommended.
@@ -85,7 +109,7 @@ npm test
 npm run build
 ```
 
-Checks cover solo mechanics, corps validation, eight-player limits, ready checks, ownership, both teams, deployment restrictions, host migration, reconnect, victory/rematch, room expiry, eight real WebSocket clients, camera projection/picking and geometry for every 3D unit class. The build command bundles Three.js locally; the committed vendor bundle lets a production server start without development dependencies. Three.js's MIT license is included in `dist/vendor/THREE-LICENSE.txt`.
+Checks cover solo mechanics, corps validation, eight-player limits, ready checks, ownership, both teams, deployment restrictions, host migration, reconnect, victory/rematch, room expiry, eight real WebSocket clients, camera projection/picking, geometry for every class, stable HUD nodes, routing-state blinking, effect deduplication, expanded bounds/ranges and MP3 range requests. The build command bundles Three.js locally; the committed vendor bundle lets a production server start without development dependencies. Three.js's MIT license is included in `dist/vendor/THREE-LICENSE.txt`.
 
 | File | Purpose |
 | --- | --- |
@@ -97,6 +121,10 @@ Checks cover solo mechanics, corps validation, eight-player limits, ready checks
 | `dist/battlefield.css` | Full-screen battle HUD |
 | `fieldmath.test.mjs` | Camera, formation and model geometry checks |
 | `dist/multiplayer.mjs` | Browser transport and reconnect |
+| `dist/hud.mjs` | Persistent unit inspector and card updates |
+| `dist/presentation.mjs` | Stable DOM updates and effect identity |
+| `dist/audio.mjs` | Music and positional synthesized battle effects |
+| `presentation.test.mjs` | Blinking, audio, map and media regressions |
 | `rooms.mjs` | Lobby, command validation and ownership |
 | `server.mjs` | HTTP/WebSocket server and simulation loop |
 | `test.mjs` | Solo gameplay checks |

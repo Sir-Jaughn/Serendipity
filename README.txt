@@ -2,6 +2,11 @@ SERENDIPITY - CORPS OF WAR
 
 A standalone 3D real-time tactical battle prototype with online 1v1 to 4v4.
 
+v0.4 fixes gray card blinking, expands the field to 160x100, increases shooting
+ranges (especially Light Infantry and artillery), adds model detail, lingering
+smoke, the supplied Malbrough soundtrack and synthesized battle sound effects.
+Use Sound on/off and Audio for separate music and effects volumes.
+
 PLAY LOCALLY
 Double-click "Launch Serendipity.bat". Node.js must be installed.
 Keep the server window open while playing. Close it to stop the server.

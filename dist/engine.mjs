@@ -1,4 +1,4 @@
-import {CLASSES,DEFAULT_ARMY,terrainAt} from './data.mjs';
+import {CLASSES,DEFAULT_ARMY,terrainAt,FIELD} from './data.mjs';
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const isGun=u=>['field','heavy','howitzer'].includes(u.kind);
@@ -9,22 +9,23 @@ export function createBattle(army=DEFAULT_ARMY,enemy=DEFAULT_ARMY,seed=42){
  let id=0;const units=[];
  for(const [team,list] of [[0,army],[1,enemy]])list.forEach((kind,i)=>{
   const s=CLASSES[kind],rear=s.category==='support',cav=s.category==='cavalry';
-  units.push({id:id++,kind,team,x:team? (rear?91: cav?80:77):(rear?9:cav?20:23),y:8+i*44/Math.max(1,list.length-1),angle:team?Math.PI:0,hp:s.hp,morale:s.morale,stamina:100,ammo:s.ammo,stock:kind==='ammo'?30:kind==='medical'?60:0,formation:kind==='light'?'open':'line',order:'hold',destination:null,target:null,fireAtWill:true,reload:1+i*.27,meleeTimer:0,chargeCooldown:0,abilityCooldown:0,deploy:0,moving:false,marked:null,harassed:{},lastHeal:-20,lastSupply:-20,supportTimer:0,volley:false,chargeReady:false,deployRequired:isGun({kind})?{field:4,heavy:8,howitzer:6}[kind]:0});
+  units.push({id:id++,kind,team,x:team?FIELD.width-(rear?12:cav?27:31):(rear?12:cav?27:31),y:12+i*(FIELD.height-24)/Math.max(1,list.length-1),angle:team?Math.PI:0,hp:s.hp,morale:s.morale,stamina:100,ammo:s.ammo,stock:kind==='ammo'?30:kind==='medical'?60:0,formation:kind==='light'?'open':'line',order:'hold',destination:null,target:null,fireAtWill:true,reload:1+i*.27,meleeTimer:0,chargeCooldown:0,abilityCooldown:0,deploy:0,moving:false,marked:null,harassed:{},lastHeal:-20,lastSupply:-20,supportTimer:0,volley:false,chargeReady:false,deployRequired:isGun({kind})?{field:4,heavy:8,howitzer:6}[kind]:0});
  });
- return {units,time:0,phase:'deployment',speed:1,paused:false,result:null,seed,commanders:[{x:17,y:30},{x:83,y:30}],effects:[],events:[{time:0,text:'Arrange your corps, then begin the battle.'}],kills:[0,0],shots:0};
+ for(const u of units){u.routed=false;u.escaped=false;}
+ return {units,time:0,phase:'deployment',speed:1,paused:false,result:null,seed,generation:seed,effectSerial:0,field:FIELD,commanders:[{x:22,y:FIELD.height/2},{x:FIELD.width-22,y:FIELD.height/2}],effects:[],events:[{time:0,text:'Arrange your corps, then begin the battle.'}],kills:[0,0],shots:0};
 }
 function random(b){b.seed=(1664525*b.seed+1013904223)>>>0;return b.seed/4294967296;}
 export function log(b,text){b.events.unshift({time:b.time,text});b.events.length=Math.min(35,b.events.length);}
 export function issue(b,ids,order,point=null,target=null,team=0,owner=null){
  const list=b.units.filter(u=>ids.includes(u.id)&&u.team===team&&(owner===null||u.owner===owner)&&active(u));
- list.forEach((u,i)=>{u.order=order;u.target=target;u.destination=point?{x:clamp(point.x,2,98),y:clamp(point.y+(i-(list.length-1)/2)*2.5,2,58)}:null;if(order==='retreat'){u.routed=true;u.morale=0;log(b,CLASSES[u.kind].name+' withdraws.');}if(order==='hold'){u.moving=false;u.destination=null;}});
+ list.forEach((u,i)=>{u.order=order;u.target=target;u.destination=point?{x:clamp(point.x,2,FIELD.width-2),y:clamp(point.y+(i-(list.length-1)/2)*2.5,2,FIELD.height-2)}:null;if(order==='retreat'){u.routed=true;u.morale=0;log(b,CLASSES[u.kind].name+' withdraws.');}if(order==='hold'){u.moving=false;u.destination=null;}});
 }
 export function ability(b,u){
  if(b.phase!=='battle'||!active(u)||u.abilityCooldown>0)return false;
  if(u.kind==='line'){u.volley=true;return true;}
  if(u.kind==='guard'){
   const allies=b.units.filter(v=>v!==u&&v.team===u.team&&active(v)&&distance(u,v)<=4&&v.morale<CLASSES[v.kind].morale).sort((a,c)=>a.morale/CLASSES[a.kind].morale-c.morale/CLASSES[c.kind].morale).slice(0,2);
-  if(!allies.length)return false;allies.forEach(v=>v.morale=Math.min(CLASSES[v.kind].morale,v.morale+10));u.abilityCooldown=30;b.effects.push({type:'rally',x:u.x,y:u.y,ttl:1});return true;
+  if(!allies.length)return false;allies.forEach(v=>v.morale=Math.min(CLASSES[v.kind].morale,v.morale+10));u.abilityCooldown=30;b.effects.push({id:++b.effectSerial,type:'rally',x:u.x,y:u.y,ttl:1});return true;
  }
  if(u.kind==='field'){
   if(u.ammo<=0||u.moving||u.deploy<u.deployRequired||u.reload>0)return false;
@@ -50,7 +51,7 @@ export function damage(b,a,v,hp,morale,type='melee'){
  if(inCommand(b,v))mm*=.85;
  const dealt=Math.max(0,Math.round(hp*m*(1-s.armor)));
  v.hp=Math.max(0,v.hp-dealt);v.morale=Math.max(0,v.morale-morale*mm);
- b.effects.push({type:'hit',x:v.x,y:v.y,value:dealt,ttl:.85});
+ b.effects.push({id:++b.effectSerial,type:'hit',x:v.x,y:v.y,value:dealt,ttl:.85});
  if(v.hp<=0){b.kills[a.team]++;log(b,s.name+' '+(v.team?'enemy':'friendly')+' destroyed.');b.units.filter(n=>n.team===v.team&&active(n)&&distance(n,v)<7).forEach(n=>n.morale=Math.max(0,n.morale-5));}
  else if(v.morale<=0&&!v.routed){v.routed=true;v.order='retreat';log(b,s.name+' '+(v.team?'enemy':'friendly')+' is routing.');}
  // Prototype: ordinary charges break under heavy incoming fire; armored Momentum persists to 25 HP.
@@ -75,7 +76,7 @@ function shoot(b,u,v){
  if(u.kind==='howitzer')extra=10;
  if(u.kind==='carabiner'&&b.time-(u.harassed[v.id]??-8)>=8){extra+=4;u.harassed[v.id]=b.time;}
  damage(b,u,v,power,5+extra,'shot');u.ammo--;u.reload=s.reload;b.shots++;
- b.effects.push({type:isGun(u)?'cannon':'shot',x:u.x,y:u.y,x2:v.x,y2:v.y,ttl:isGun(u)?.45:.2,indirect:u.kind==='howitzer'});
+ b.effects.push({id:++b.effectSerial,source:u.id,type:isGun(u)?'cannon':'shot',x:u.x,y:u.y,x2:v.x,y2:v.y,ttl:isGun(u)?.45:.2,indirect:u.kind==='howitzer'});
  const nearby=b.units.filter(n=>n!==v&&n.team!==u.team&&n.hp>0&&distance(n,v)<(u.kind==='howitzer'?3:2)).sort((a,c)=>distance(a,v)-distance(c,v));
  if(u.kind==='field'&&nearby[0])damage(b,u,nearby[0],power*.25,0,'splash');
  if(u.kind==='howitzer')nearby.slice(0,2).forEach(n=>damage(b,u,n,power*.5,5,'splash'));
@@ -86,7 +87,7 @@ function support(b,u,dt){
  let v,amount;
  if(u.kind==='ammo'){v=allies.filter(v=>!isWagon(v)&&CLASSES[v.kind].ammo>v.ammo&&b.time-v.lastSupply>=20).sort((a,c)=>a.ammo-c.ammo)[0];if(v){amount=Math.min(5,u.stock,CLASSES[v.kind].ammo-v.ammo);v.ammo+=amount;v.lastSupply=b.time;}}
  else{v=allies.filter(v=>CLASSES[v.kind].category!=='support'&&v.hp<CLASSES[v.kind].hp&&b.time-v.lastHeal>=20).sort((a,c)=>a.hp-c.hp)[0];if(v){amount=Math.min(12,u.stock,CLASSES[v.kind].hp-v.hp);v.hp+=amount;v.lastHeal=b.time;}}
- if(v){u.stock-=amount;u.supportTimer=20;b.effects.push({type:'rally',x:v.x,y:v.y,ttl:1});log(b,CLASSES[u.kind].name+' restores '+amount+(u.kind==='ammo'?' shots.':' HP.'));}
+ if(v){u.stock-=amount;u.supportTimer=20;b.effects.push({id:++b.effectSerial,type:'rally',x:v.x,y:v.y,ttl:1});log(b,CLASSES[u.kind].name+' restores '+amount+(u.kind==='ammo'?' shots.':' HP.'));}
 }
 function move(u,p,dt,speed=1){
  const d=distance(u,p);if(d<.18){u.moving=false;return true;}
@@ -100,7 +101,7 @@ function ai(b,u,enemies){
  if(isWagon(u)){
   const allies=b.units.filter(v=>v.team===u.team&&active(v)&&!isWagon(v));
   const v=allies.sort((a,c)=>(u.kind==='medical'?a.hp/CLASSES[a.kind].hp:a.ammo/Math.max(1,CLASSES[a.kind].ammo))-(u.kind==='medical'?c.hp/CLASSES[c.kind].hp:c.ammo/Math.max(1,CLASSES[c.kind].ammo)))[0];
-  if(v){u.destination={x:clamp(v.x+3,3,97),y:v.y};u.order='move';}return;
+  if(v){u.destination={x:clamp(v.x+(u.team?3:-3),3,FIELD.width-3),y:v.y};u.order='move';}return;
  }
  const sorted=[...enemies].sort((a,c)=>distance(u,a)-distance(u,c));
  let target=sorted[0];
@@ -118,7 +119,7 @@ export function stepBattle(b,dt){
   if(u.hp<=0||u.escaped)continue;
   const s=CLASSES[u.kind];u.reload=Math.max(0,u.reload-dt);u.meleeTimer=Math.max(0,u.meleeTimer-dt);u.chargeCooldown=Math.max(0,u.chargeCooldown-dt);u.abilityCooldown=Math.max(0,u.abilityCooldown-dt);
   if(u.morale<=0)u.routed=true;
-  if(u.routed){move(u,{x:u.team?103:-3,y:u.y},dt,1.3);if(u.x<-2||u.x>102)u.escaped=true;continue;}
+  if(u.routed){move(u,{x:u.team?FIELD.width+3:-3,y:u.y},dt,1.3);if(u.x<-2||u.x>FIELD.width+2)u.escaped=true;continue;}
   const enemies=b.units.filter(v=>v.team!==u.team&&v.hp>0&&!v.escaped);
   const fighting=enemies.filter(active);
   if(u.team===1&&!b.multiplayer)ai(b,u,fighting);

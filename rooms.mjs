@@ -1,9 +1,9 @@
 import {randomBytes} from 'node:crypto';
-import {CLASSES,DEFAULT_ARMY,composition,TYPES} from './dist/data.mjs';
+import {CLASSES,DEFAULT_ARMY,composition,TYPES,FIELD,insideField,deploymentBounds} from './dist/data.mjs';
 import {createBattle,stepBattle,issue,ability,active,isWagon,clamp,log} from './dist/engine.mjs';
 
 const fail=message=>{throw new Error(message);};
-const finitePoint=p=>p&&typeof p==='object'&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=100&&p.y>=0&&p.y<=60;
+const finitePoint=insideField;
 export function validateCorps(blocks,army){
  if(!Array.isArray(blocks)||blocks.length!==3||blocks.some(k=>!Object.hasOwn(TYPES,k)))return false;
  const slots=composition(blocks);
@@ -15,9 +15,9 @@ export function createMatch(players){
  for(const team of [0,1]){
   const teamUnits=b.units.filter(u=>u.team===team);let index=0;
   teams[team].forEach((p,lane)=>{
-   const laneHeight=54/teams[team].length,top=3+lane*laneHeight;
-   p.army.forEach((kind,i)=>{const u=teamUnits[index++];u.owner=p.id;u.ownerName=p.name;u.corpsNumber=i+1;u.y=top+laneHeight*((i%4)+.5)/4;const west=isGunKind(kind)?8:isWagon({kind})?6:22-Math.floor(i/4)*5;u.x=team?100-west:west;});
-   b.playerCommanders.push({owner:p.id,team,x:team?86:14,y:top+laneHeight/2,name:p.name});
+   const laneHeight=(FIELD.height-12)/teams[team].length,top=6+lane*laneHeight;
+   p.army.forEach((kind,i)=>{const u=teamUnits[index++];u.owner=p.id;u.ownerName=p.name;u.corpsNumber=i+1;u.y=top+laneHeight*((i%4)+.5)/4;const west=isGunKind(kind)?14:isWagon({kind})?10:FIELD.deployment-6-Math.floor(i/4)*6;u.x=team?FIELD.width-west:west;});
+   b.playerCommanders.push({owner:p.id,team,x:team?FIELD.width-20:20,y:top+laneHeight/2,name:p.name});
   });
  }
  b.events=[{time:0,text:'All commanders: deploy in your team zone, then mark deployment ready.'}];return b;
@@ -74,13 +74,13 @@ export class RoomManager{
    if(r.phase==='deployment'&&p.deployed)fail('Unready deployment before moving your commander.');
    if(!finitePoint(msg.point))fail('Invalid command position.');
    const c=b.playerCommanders.find(c=>c.owner===p.id);if(r.phase==='deployment'&&!this.inDeployment(p,msg.point))fail('Use your team deployment zone.');
-   c.x=clamp(msg.point.x,2,98);c.y=clamp(msg.point.y,3,57);return;
+   c.x=clamp(msg.point.x,2,FIELD.width-2);c.y=clamp(msg.point.y,3,FIELD.height-3);return;
   }
   if(r.phase==='deployment'){
    if(p.deployed)fail('Unready deployment before moving units.');
    if(msg.action==='formation'){this.formation(units,msg.formation);return;}
    if(msg.action!=='move'||!finitePoint(msg.point)||!this.inDeployment(p,msg.point))fail('Deploy within your team zone.');
-   units.forEach((u,i)=>{u.x=clamp(msg.point.x,p.team?71:2,p.team?98:29);u.y=clamp(msg.point.y+(i-(units.length-1)/2)*1.4,2,58);u.deploy=0;});return;
+   units.forEach((u,i)=>{u.x=clamp(msg.point.x,deploymentBounds(p.team).minX+2,deploymentBounds(p.team).maxX-2);u.y=clamp(msg.point.y+(i-(units.length-1)/2)*1.4,2,FIELD.height-2);u.deploy=0;});return;
   }
   if(msg.action==='ability'){units.forEach(u=>ability(b,u));return;}
   if(msg.action==='formation'){this.formation(units,msg.formation);return;}
@@ -91,7 +91,7 @@ export class RoomManager{
   if(msg.target!=null&&(!target||target.team===p.team||target.hp<=0||target.escaped))fail('Invalid enemy target.');
   issue(b,msg.ids,msg.action,msg.point??null,target?.id??null,p.team,p.id);
  }
- inDeployment(p,point){return p.team===0?point.x<=30:point.x>=70;}
+ inDeployment(p,point){const b=deploymentBounds(p.team);return point.x>=b.minX&&point.x<=b.maxX;}
  formation(units,value){if(!['line','column','open','square'].includes(value))fail('Invalid formation.');if(units.some(u=>CLASSES[u.kind].category!=='infantry'))fail('Only infantry can use these formations.');units.forEach(u=>{u.formation=value;});}
  tick(dt){for(const [code,r]of this.rooms){if(r.phase==='battle'){stepBattle(r.battle,dt);if(r.battle.result){r.phase='result';r.revision++;}}const noConnections=r.players.every(p=>!p.connected);if(noConnections&&this.now()-r.updated>10*60*1000)this.rooms.delete(code);else if(r.phase==='lobby'){const expired=r.players.filter(p=>!p.connected&&this.now()-p.lastSeen>90000);expired.forEach(p=>this.leave(r,p));}}}
  snapshot(r){return {code:r.code,host:r.host,phase:r.phase,revision:r.revision,players:r.players.map(({token,lastSeen,...p})=>p),battle:r.battle};}

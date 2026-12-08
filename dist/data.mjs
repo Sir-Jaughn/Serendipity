@@ -1,5 +1,5 @@
 export const TYPES={infantry:{label:'Infantry',capacity:5},cavalry:{label:'Cavalry',capacity:3},support:{label:'Artillery / Support',capacity:2}};
-export const FIELD=Object.freeze({width:240,height:160,deployment:46,protocol:3});
+export const FIELD=Object.freeze({width:240,height:160,deployment:46,protocol:4});
 export const insideField=p=>!!p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=FIELD.width&&p.y>=0&&p.y<=FIELD.height;
 export const deploymentBounds=team=>({minX:team?FIELD.width-FIELD.deployment:0,maxX:team?FIELD.width:FIELD.deployment,minY:0,maxY:FIELD.height});
 // Values transcribed from Corps_System_Expanded_Illustrated_Roster.pdf, pp. 3–9.
@@ -19,11 +19,12 @@ export const CLASSES={
  ammo:make('Ammunition Wagon','support',30,70,3,0,0,0,0,0,0,0,'wagon','Logistics','Resupply','Every 20s gives up to 5 shots to one ranged ally within 4 units. Finite stock: 30 shots.'),
  medical:make('Medical Wagon','support',30,70,3,0,0,0,0,0,0,0,'wagon','Recovery','Field Treatment','Every 20s restores up to 12 HP to one non-routed infantry or cavalry ally within 4 units. Finite stock: 60 HP.')
 };
+CLASSES.commander=make('Commander’s Escort','cavalry',100,130,8,.3,22,30,0,0,0,0,'commander','Corps command','Command aura','Twenty elite cavalry. Can fight, take casualties and withdraw. Losing the escort removes its command aura.');
 export function composition(blocks=['infantry','cavalry','support']){return blocks.flatMap((destination,origin)=>Array.from({length:Math.min([5,3,2][origin],TYPES[destination].capacity)},(_,i)=>({origin,destination,slot:i})));}
 export const DEFAULT_ARMY=['line','line','light','grenadier','guard','hussar','cuirassier','lancer','field','medical'];
 export const PRESETS={mixed:{name:'Mixed corps',blocks:['infantry','cavalry','support'],army:DEFAULT_ARMY},foot:{name:'Infantry corps',blocks:['infantry','infantry','infantry'],army:['line','line','light','grenadier','guard','line','line','guard','light','grenadier']},horse:{name:'Cavalry corps',blocks:['cavalry','cavalry','cavalry'],army:['hussar','cuirassier','lancer','carabiner','cuirassier','lancer','hussar','carabiner']},guns:{name:'Artillery corps',blocks:['support','support','support'],army:['field','heavy','howitzer','field','ammo','medical']}};
 // v0.4 balance requested for the expanded battlefield. The source roster remains above.
-export const RANGE_BALANCE={line:14,light:22,grenadier:12,guard:14,cuirassier:8,carabiner:12,field:36,heavy:48,howitzer:40};
+export const RANGE_BALANCE={line:28,light:40,grenadier:24,guard:30,cuirassier:16,carabiner:24,field:70,heavy:95,howitzer:80};
 for(const [kind,range]of Object.entries(RANGE_BALANCE))CLASSES[kind].range=range;
 export let TERRAINS=[{type:'forest',x:47,y:25,rx:11,ry:13},{type:'forest',x:105,y:74,rx:15,ry:12},{type:'forest',x:130,y:25,rx:9,ry:11},{type:'ridge',x:80,y:50,rx:17,ry:13,height:4.2},{type:'ridge',x:120,y:60,rx:16,ry:11,height:2.6},{type:'ridge',x:37,y:73,rx:17,ry:10,height:2.2},{type:'mud',x:82,y:83,rx:14,ry:5}];
 export function terrainAt(x,y){return TERRAINS.find(t=>((x-t.x)/t.rx)**2+((y-t.y)/t.ry)**2<1)?.type??'grass';}
@@ -36,8 +37,10 @@ export const MAPS={
 export function mapDefinition(id='hills'){return MAPS[id]??MAPS.hills;}
 export function setMapTerrain(id){TERRAINS=mapDefinition(id).terrains;}
 export function terrainOnMap(x,y,id){return mapDefinition(id).terrains.find(t=>((x-t.x)/t.rx)**2+((y-t.y)/t.ry)**2<1)?.type??'grass';}
-export function establishment(kind){return CLASSES[kind].category==='infantry'?240:CLASSES[kind].category==='cavalry'?100:['field','heavy','howitzer'].includes(kind)?6:1;}
+export function establishment(kind){return kind==='commander'?20:CLASSES[kind].category==='infantry'?240:CLASSES[kind].category==='cavalry'?100:['field','heavy','howitzer'].includes(kind)?6:1;}
 export function strength(u){return Math.max(0,Math.ceil(establishment(u.kind)*u.hp/CLASSES[u.kind].hp));}
 
 const buildingCache=new Map();export function buildingsFor(id){if(buildingCache.has(id))return buildingCache.get(id);const result=mapDefinition(id).towns.flatMap(t=>Array.from({length:t.size*t.size},(_,i)=>{const col=i%t.size,row=Math.floor(i/t.size);return {x:t.x+(col-(t.size-1)/2)*7,y:t.y+(row-(t.size-1)/2)*7,rx:1.65,ry:1.9,height:2.8+(i%3)*.65,roof:i%2};}).filter((_,i)=>i%5!==2));buildingCache.set(id,result);return result;}
 export function heightOnMap(x,z,id){let h=.38*Math.sin(x*.055)*Math.cos(z*.067)+.24*Math.sin(x*.037+z*.049);for(const t of mapDefinition(id).terrains)if(t.type==='ridge')h+=(t.height??2)*Math.exp(-((x-t.x)**2/(t.rx*t.rx)+(z-t.y)**2/(t.ry*t.ry)));return h;}
+
+export const portraitPath=kind=>'assets/portraits/'+(kind==='ammo'?'wagon':kind==='medical'?'medical':CLASSES[kind].portrait)+'.webp';

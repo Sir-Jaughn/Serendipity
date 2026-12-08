@@ -10,7 +10,7 @@ export function byteRange(header,length){if(!header)return null;const m=/^bytes=
 
 export async function startServer({port=Number(process.env.PORT)||4173,host=process.env.HOST||'0.0.0.0',tickMs=50,broadcastMs=100}={}){
  const root=fileURLToPath(new URL('./dist/',import.meta.url));const manager=new RoomManager();
- const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.mjs':'text/javascript','.png':'image/png','.svg':'image/svg+xml','.txt':'text/plain; charset=utf-8','.mp3':'audio/mpeg'};
+ const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.mjs':'text/javascript','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp','.txt':'text/plain; charset=utf-8','.mp3':'audio/mpeg'};
  const server=http.createServer(async(req,res)=>{
   let pathname;try{pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);}catch{res.writeHead(400);res.end();return;}
   if(pathname==='/health'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,multiplayer:true,maxPlayers:8,maxTeam:4,rooms:manager.rooms.size,field:FIELD}));return;}

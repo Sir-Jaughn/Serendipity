@@ -1,0 +1,21 @@
+Generation method: built-in image_gen tool, one original image per unit portrait.
+Final game assets: this directory's fourteen .webp files, optimized for unit cards.
+Original PNG copies: workspace/portrait-source-art/ (not published in the game).
+
+Shared prompt: One original painted military/equipment portrait for Serendipity historical fantasy tactics. Eighteenth or early nineteenth century equipment, smoky olive battlefield, warm golden rim light, rich realistic painterly textures, premium strategy unit art, distinct expressive face where applicable, readable thumbnail silhouette, vertical 3:4 composition. No words, borders, logos, watermark, copied characters or existing game characters. Human subjects chest-up in three-quarter view; equipment shown whole in low three-quarter view.
+
+Subjects:
+line: Navy line infantry, cream crossbelts, brass buttons, black tricorn, upright flintlock musket.
+light: Alert veteran scout, forest-green coat, green-plumed dark tricorn, powder horn and long rifle.
+grenadier: Broad moustached veteran, navy and scarlet facings, tall black bearskin with brass plate.
+guard: Dignified elite veteran, navy coat, gold braid, ivory crossbelts, tall fur cap and bayonet.
+hussar: Teal gold-braided dolman, fur-trimmed pelisse, tall shako and curved sabre.
+cuirassier: Burnished steel breastplate, navy sleeves, brass-crested helmet, black horsehair plume.
+lancer: Navy and scarlet uniform, square-topped czapka, long lance and ivory/red pennant.
+carabiner: Mounted marksman, dark green coat, leather bandolier, brass helmet and short carbine.
+commander: Mature general, ornate navy and gold uniform, bicorne, cravat, sword, blurred mounted escort.
+field: Brass/iron field cannon, timber spoked wheels, powder flask, round shot and blue-coated gunner.
+heavy: Massive iron siege cannon, reinforced olive timber carriage, huge spoked wheels and round shot.
+howitzer: Elevated short bronze barrel, olive carriage, spoked wheels, shells and rammer.
+wagon: Weathered ammunition wagon with canvas, iron fittings, powder barrels and logistics soldier.
+medical: Ivory-canopied medical wagon, crimson medical marker, bandages and blue-coated surgeon.

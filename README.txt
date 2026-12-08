@@ -6,6 +6,22 @@ The WebGL battlefield displays individual infantry, mounted cavalry, cannon batt
 
 The HUD floats over the full field. Unit details appear only when selected; the minimap and camera controls remain accessible. Graphics and models are original procedural geometry, with locally bundled Three.js. A WebGL 2 capable browser is required.
 
+## Version 0.6: directional combat and formation command
+
+Infantry and artillery use **forward firing sectors** rather than omnidirectional range checks. Line infantry has a 90-degree cone, Light Infantry about 130 degrees, direct-fire cannons 60 degrees and howitzers 135 degrees. Cavalry keeps circular targeting; **Carabiners and Cuirassiers fire while moving**. Direct fire checks intervening ridges and friendly formations. Attack orders turn toward targets; selected units show their firing sector and target line. The narrow rectangle around infantry marks formation selection, not firing range.
+
+New playtest ranges in field units: Line 28, Light 40, Grenadiers 24, Guard 30, Cuirassier 16, Carabiner 24, Field Cannon 70, Heavy Cannon 95, Howitzer 80. These are tuned Serendipity rules, not claimed to be historical metre measurements or copied Unity balance.
+
+**Shape formations:** select troops, hold **Shift and right-drag** across the ground to set line length and facing. Troops face to the right of the drag direction. Use **Draw formation** then sketch a frontage for a curved/custom arrangement. Line, column, open, square, wedge and crescent presets are available. Multiple selected regiments divide the frontage. Soldiers gradually move to nearby assigned positions, reducing crossings. During battle, regiments move to the new frontage; deployment places them immediately. Online gestures are validated on the server, and other players see the same layout.
+
+**Camera/minimap:** default north-up view; Focus preserves heading. Middle-drag and arrows pan in consistent screen directions. North ↑ restores heading and pitch; rotate buttons change heading by 15 degrees. The correctly proportioned minimap shows towns, unit facing and the real projected camera footprint, supports pointer dragging, and clamps navigation to the battlefield.
+
+Infantry and cavalry now have articulated arms/weapons with **aim, fire/recoil, lower/reload, bayonet thrust and sabre attack** poses, plus marching legs. Mounted shooters turn weapons toward their target independently of travel direction and swap to sabres in melee. Regiments include an officer, standard bearer and drummer; their roles are visual staff, not separately simulated characters. Fourteen original painted portraits replace the SVG illustrations. Final assets and generation prompts are in `dist/assets/portraits/`; source PNGs remain in the local workspace's sibling `portrait-source-art/` directory.
+
+**Commanders are units:** each commander controls an escort of **20 elite cavalry**, with HP, morale, movement, attack and charge orders. Escorts can be shot, fight, rout and fall; losing an escort removes its command aura. They are separate from the regular corps slots and do not prolong an otherwise lost battle. **Casualties leave bodies**, capped at 500 visual records per battle. Detailed weapon animation is restricted to nearby troops and distant models stay simplified. This is a lightweight instanced animation/state implementation, not full skeletal Unity animation or ragdoll physics.
+
+Local reference inspection extracted battle-related IL/metadata from the user's `Battle.dll` and `BattleECS.dll`, plus the previously extracted animation records. Flexible frontage placement and separate soldier action states informed this implementation. Those proprietary files and extracted method bodies remain outside the repository and web root in `local-model-review/BattleCode/`; they are not shipped as JavaScript or claimed to run in the browser. The public implementation is original. This version uses protocol 4, so old clients must reload and existing in-memory rooms restart on deployment.
+
 ## Version 0.5.1: sampled battle audio
 
 Gunfire now uses six locally bundled MP3 samples (about 90 KB total), replacing the earlier oscillator/noise reports during normal playback. Tight line volleys, staggered Light Infantry fire and six-gun batteries have distinct firing patterns. Shot timing, sample and small pitch variation avoid identical repetition. Source strength reduces the volley count as casualties rise. Impacts use a separate sample.
@@ -27,7 +43,7 @@ Musket volleys and six-gun batteries display projectile trails. Damage arrives a
 
 **Game Master:** enable the solo sandbox checkbox before deployment. Online, the host enables **Host is Game Master** in the lobby; this resets all ready flags. The Game Master button opens reinforcement class, side, controller and AI choices. Click **Place reinforcements**, then click the field. The host can select either side and issue orders; use **Assign selected regiments** to give them to AI, the GM, or a connected player on the same side. Normal players cannot spawn, reassign, or command another player's forces. The limit is 120 regiments per battle; the GM is the existing host seat, not a ninth player. Reinforcements can arrive during deployment or battle, before the result.
 
-Order acknowledgements use short synthesized trumpet calls. Nearby marching includes synthesized drums, fife phrases, footsteps and hoof beats alongside musket reports and cannon booms. All respect Battle sounds volume. Portraits are original vector illustrations with class uniforms and equipment.
+Order acknowledgements use short synthesized trumpet calls. Nearby marching includes synthesized drums, fife phrases, footsteps and hoof beats alongside musket reports and cannon booms. All respect Battle sounds volume. Portraits are original generated paintings with class uniforms and equipment.
 
 **Performance:** cached formation layouts, shared/instanced geometry, automatic simpler distant soldiers, bounded projectile/smoke pools, and regiment-level simulation keep costs limited. Performance mode reduces resolution and disables shadows. Hardware performance varies; browser QA is not an FPS guarantee.
 

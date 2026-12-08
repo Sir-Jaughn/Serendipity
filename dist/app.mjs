@@ -1,10 +1,11 @@
-import {CLASSES,TYPES,PRESETS,DEFAULT_ARMY,composition,TERRAINS,terrainAt,FIELD,insideField,deploymentBounds,MAPS,mapDefinition,strength} from './data.mjs';
-import {createBattle,stepBattle,issue,ability,active,isGun,isWagon,distance,clamp,log,reinforce} from './engine.mjs';
+import {CLASSES,TYPES,PRESETS,DEFAULT_ARMY,composition,TERRAINS,terrainAt,FIELD,insideField,deploymentBounds,MAPS,mapDefinition,strength,portraitPath} from './data.mjs';
+import {createBattle,stepBattle,issue,ability,active,isGun,isWagon,distance,clamp,log,reinforce,allUnits,commandersOf} from './engine.mjs';
 import {Multiplayer} from './multiplayer.mjs';
 import {Battlefield3D} from './battlefield.mjs';
 import {UnitPanel,refreshUnitCard} from './hud.mjs';
 import {stableHTML,text} from './presentation.mjs';
 import {BattleAudio} from './audio.mjs';
+import {formationFromDrag,formationFromPath,minimapPoint,distributeFrontage} from './tactics.mjs';
 const $=id=>document.getElementById(id),canvas=$('map');
 let field;try{field=new Battlefield3D(canvas,$('fieldOverlay'),$('tacticalMap'));}catch(error){$('fieldOverlay').innerHTML='<div class=render-error><strong>3D rendering could not start.</strong><p>Enable hardware acceleration in your browser and reload. This battlefield needs WebGL 2.</p></div>';throw error;}
 let battle=createBattle(),selected=new Set(),commanderSelected=false,orderMode=null,blocks=[...PRESETS.mixed.blocks],army=[...DEFAULT_ARMY],enemyKey='mixed',camera={x:0,y:0,s:1,w:0,h:0},drag=null,pointer={x:0,y:0},lastFrame=0,lastUI=0,musterOpen=false;
@@ -16,7 +17,7 @@ let soloGM=false;const isGM=()=>net.inMatch?net.room.gmEnabled&&net.room.host===
 const myCommander=()=>battle.playerCommanders?.find(c=>c.owner===net.id)??battle.commanders[0];
 const onlineOrder=(action,extra={})=>net.command(action,[...selected],extra);
 const useAbility=u=>net.inMatch?net.command('ability',[u.id]):ability(battle,u);
-function setFormation(u,value){if(net.inMatch)net.command('formation',[u.id],{formation:value});else u.formation=value;}
+function setFormation(u,value){if(net.inMatch)net.command('formation',[u.id],{formation:value});else{u.formation=value;u.frontage=null;} }
 const fmt=t=>`${Math.floor(t/60).toString().padStart(2,'0')}:${Math.floor(t%60).toString().padStart(2,'0')}`;
 const ally='#91c8da',enemy='#e39480',gold='#e1bf75';
 function screen(x,y){return field.project(x,y);}
@@ -27,7 +28,7 @@ function pixels(e){const r=canvas.getBoundingClientRect();return {x:e.clientX-r.
 function clearOrder(){orderMode=null;document.querySelectorAll('[data-order]').forEach(b=>b.classList.remove('active'));$('orderStatus').textContent='';}
 function select(ids,add=false){if(!add)selected.clear();ids.forEach(id=>selected.add(id));commanderSelected=false;updateUI();}
 function setOrder(mode){
- if(commanderSelected){if(mode==='move'){orderMode='move';$('orderStatus').textContent='Click a command position.';}return;}
+ if(commanderSelected){orderMode=mode;$('orderStatus').textContent='Click ground or an enemy for the escort.';return;}
  if(!selected.size){$('orderStatus').textContent='Select a regiment first.';return;}
  if(mode==='hold'||mode==='retreat'){
   if(battle.phase==='deployment'){if(mode==='retreat')return;}
@@ -42,11 +43,11 @@ function command(p,clicked){
  if(battle.phase==='result'||!insideField(p))return;
  if(net.inMatch){
   if(!net.connected){$('mapHint').textContent='Reconnecting. Orders are disabled until connected.';return;}
-  if(commanderSelected)net.command('commander',[],{point:p});
+  if(commanderSelected)net.command('commander',[],{point:p,order:orderMode??(clicked&&clicked.team!==myTeam()?'attack':'move'),target:clicked&&clicked.team!==myTeam()?clicked.id:null});
   else if(selected.size){const action=battle.phase==='deployment'?'move':orderMode??(clicked&&clicked.team!==(battle.units.find(u=>selected.has(u.id))?.team??myTeam())?'attack':'move');onlineOrder(action,{point:p,target:clicked&&clicked.team!==(battle.units.find(u=>selected.has(u.id))?.team??myTeam())?clicked.id:null});}
   clearOrder();return;
  }
- if(commanderSelected){battle.commanders[0]={x:clamp(p.x,2,battle.phase==='deployment'?FIELD.deployment-2:FIELD.width-2),y:clamp(p.y,3,FIELD.height-3)};clearOrder();return;}
+ if(commanderSelected){const c=myCommander();if(battle.phase==='deployment'){c.x=clamp(p.x,2,FIELD.deployment-2);c.y=clamp(p.y,3,FIELD.height-3);}else issue(battle,[c.id],orderMode??(clicked&&clicked.team!==c.team?'attack':'move'),p,clicked&&clicked.team!==c.team?clicked.id:null,c.team);clearOrder();return;}
  if(!selected.size)return;
  if(battle.phase==='deployment'){
   if(!isGM()&&(p.x>FIELD.deployment||!insideField(p))){$('mapHint').textContent='Deploy within the blue western zone.';return;}
@@ -55,29 +56,34 @@ function command(p,clicked){
  const side=battle.units.find(u=>selected.has(u.id))?.team??0;const enemy=clicked&&clicked.team!==side;const mode=orderMode??(enemy?'attack':'move');
  for(const team of [0,1]){const ids=battle.units.filter(u=>selected.has(u.id)&&u.team===team).map(u=>u.id);ids.forEach(id=>{if(isGM())battle.units.find(u=>u.id===id).ai=false;});issue(battle,ids,mode,p,enemy?clicked.id:null,team);} clearOrder();updateUI();
 }
-function hit(p){return field.pick(p,battle);}
+let shapeDrag=null;function applyLayout(input){const chosen=battle.units.filter(u=>selected.has(u.id)&&CLASSES[u.kind].category!=='support'),layouts=distributeFrontage(input,chosen);for(const [i,u]of chosen.entries()){const id=u.id,layout=layouts[i];if(!u||CLASSES[u.kind].category==='support')continue;if(net.inMatch)net.command('shape',[id],{layout,point:layout.point});else{Object.assign(u,{columns:layout.columns,formation:layout.shape,spacing:layout.spacing,facing:layout.angle,frontage:layout.points??null});if(battle.phase==='deployment'){if(!isGM()&&layout.point.x>FIELD.deployment){text($('mapHint'),'Use the deployment zone.');continue;}u.x=layout.point.x;u.y=layout.point.y;u.angle=layout.angle;}else issue(battle,[id],'move',layout.point,null,u.team);}}clearOrder();updateUI();}
+ function hit(p){return field.pick(p,battle);}
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('pointerdown',e=>{
  if(field.isCameraGesture()||e.altKey||e.button===1||(e.button!==0&&e.button!==2))return;canvas.focus();const p=world(e),u=hit(p);pointer=p;
+ if((e.button===2&&e.shiftKey&&selected.size)||orderMode==='drawFormation'){e.preventDefault();shapeDrag={start:p,end:p,path:[p],free:orderMode==='drawFormation'};canvas.setPointerCapture(e.pointerId);return;}
  if(e.button===2){e.preventDefault();command(p,u);return;}
  if(orderMode){command(p,u);return;}
+ if(u?.kind==='commander'&&mine(u)){selected.clear();commanderSelected=true;updateUI();return;}
  if(u&&mine(u)){select([u.id],e.shiftKey);return;}
  if(distance(p,myCommander())<1.3){selected.clear();commanderSelected=true;updateUI();return;}
  if(u&&!mine(u)&&u.team!==myTeam()&&selected.size){command(p,u);return;}
  if(battle.phase==='deployment'&&(selected.size||commanderSelected)){command(p,u);return;}
  drag={start:p,end:p,shift:e.shiftKey,pixels:{start:pixels(e),end:pixels(e)}};canvas.setPointerCapture(e.pointerId);
 });
-canvas.addEventListener('pointermove',e=>{pointer=world(e);if(drag){drag.end=pointer;drag.pixels.end=pixels(e);}});
+canvas.addEventListener('pointermove',e=>{pointer=world(e);if(shapeDrag){shapeDrag.end=pointer;if(shapeDrag.free&&shapeDrag.path.length<32&&distance(pointer,shapeDrag.path.at(-1))>.8)shapeDrag.path.push(pointer);}
+ if(drag){drag.end=pointer;drag.pixels.end=pixels(e);}});
 canvas.addEventListener('pointerup',()=>{
+ if(shapeDrag){const u=battle.units.find(u=>selected.has(u.id)),d=shapeDrag;shapeDrag=null;if(u&&distance(d.start,d.end)>.5)applyLayout(d.free?formationFromPath([...d.path,d.end].slice(0,32),u.kind):formationFromDrag(d.start,d.end,u.kind));return;}
  if(field.isCameraGesture()){drag=null;return;}if(!drag)return;const {start,end}=drag.pixels,{shift}=drag;
  const x=Math.min(start.x,end.x),y=Math.min(start.y,end.y),r=Math.max(start.x,end.x),b=Math.max(start.y,end.y);
  if(Math.hypot(start.x-end.x,start.y-end.y)>5)select(battle.units.filter(u=>{const p=screen(u.x,u.y);return mine(u)&&active(u)&&p.visible&&p.x>=x&&p.x<=r&&p.y>=y&&p.y<=b;}).map(u=>u.id),shift);
  else if(!shift){selected.clear();commanderSelected=false;updateUI();}drag=null;
 });
-canvas.addEventListener('pointercancel',()=>drag=null);
+canvas.addEventListener('pointercancel',()=>{drag=null;shapeDrag=null;});
 canvas.addEventListener('dblclick',e=>{const u=hit(world(e));if(u)field.focus(u);});
-$('fieldOverlay').addEventListener('click',e=>{const label=e.target.closest('[data-unit]');if(!label)return;const u=battle.units.find(u=>u.id===Number(label.dataset.unit));if(!u)return;if(!mine(u)&&u.team!==myTeam()&&selected.size)command({x:u.x,y:u.y},u);else if(mine(u))select([u.id],e.shiftKey);});
-$('fieldOverlay').addEventListener('dblclick',e=>{const label=e.target.closest('[data-unit]'),u=label&&battle.units.find(u=>u.id===Number(label.dataset.unit));if(u)field.focus(u);});
+$('fieldOverlay').addEventListener('click',e=>{const label=e.target.closest('[data-unit]');if(!label)return;const u=allUnits(battle).find(u=>u.id===Number(label.dataset.unit));if(!u)return;if(orderMode&&commanderSelected)command({x:u.x,y:u.y},u);else if(u.kind==='commander'&&mine(u)){selected.clear();commanderSelected=true;updateUI();}else if(!mine(u)&&u.team!==myTeam()&&selected.size)command({x:u.x,y:u.y},u);else if(mine(u))select([u.id],e.shiftKey);});
+$('fieldOverlay').addEventListener('dblclick',e=>{const label=e.target.closest('[data-unit]'),u=label&&allUnits(battle).find(u=>u.id===Number(label.dataset.unit));if(u)field.focus(u);});
 $('selectAll').onclick=()=>select(battle.units.filter(u=>mine(u)&&active(u)).map(u=>u.id));
 $('beginButton').onclick=()=>{if(net.inMatch){net.send({type:'deployed',ready:!net.player?.deployed});return;}battle.phase='battle';battle.paused=false;log(battle,'The battle begins. Enemy forces are advancing.');updateUI();};
 function pause(){if(net.inMatch)return;if(battle.phase==='battle'){battle.paused=!battle.paused;updateUI();}}
@@ -101,12 +107,12 @@ function renderMuster(){
  $('blocks').innerHTML=blocks.map((dest,i)=>`<div class="allocation-block"><label for="block-${i}">${[5,3,2][i]} ${['Infantry','Cavalry','Artillery'][i]} origin slots</label><select id="block-${i}" data-block="${i}">${Object.entries(TYPES).map(([k,t])=>`<option value="${k}" ${k===dest?'selected':''}>${t.label}</option>`).join('')}</select><small>${Math.min([5,3,2][i],TYPES[dest].capacity)} retained military slots</small></div>`).join('');
  $('blocks').querySelectorAll('select').forEach(el=>el.onchange=()=>{const old=composition(blocks),previous=[...army];blocks[Number(el.dataset.block)]=el.value;const slots=composition(blocks);army=slots.map(slot=>{const i=old.findIndex(o=>o.origin===slot.origin&&o.slot===slot.slot&&o.destination===slot.destination);return i>=0?previous[i]:Object.keys(CLASSES).find(k=>CLASSES[k].category===slot.destination);});renderMuster();});
  const slots=composition(blocks);$('slotCount').textContent=`${slots.length} / 10 military units + commander`;
- $('rosterBuilder').innerHTML=slots.map((slot,i)=>{const s=CLASSES[army[i]];return `<div class="builder-slot"><img src="assets/portraits/${s.portrait}.svg" alt="${s.name}"><div class="slot-info"><div class="slot-category">${String(i+1).padStart(2,'0')} / ${TYPES[slot.destination].label}</div><select data-slot="${i}" aria-label="Unit ${i+1} class">${Object.entries(CLASSES).filter(([,s])=>s.category===slot.destination).map(([k,s])=>`<option value="${k}" ${army[i]===k?'selected':''}>${s.name}</option>`).join('')}</select><small>${s.hp} HP · ${s.morale} morale · ${s.speed} speed</small></div></div>`;}).join('');
+ $('rosterBuilder').innerHTML=slots.map((slot,i)=>{const s=CLASSES[army[i]];return `<div class="builder-slot"><img src="${portraitPath(army[i])}" alt="${s.name}"><div class="slot-info"><div class="slot-category">${String(i+1).padStart(2,'0')} / ${TYPES[slot.destination].label}</div><select data-slot="${i}" aria-label="Unit ${i+1} class">${Object.entries(CLASSES).filter(([k,s])=>k!=='commander'&&s.category===slot.destination).map(([k,s])=>`<option value="${k}" ${army[i]===k?'selected':''}>${s.name}</option>`).join('')}</select><small>${s.hp} HP · ${s.morale} morale · ${s.speed} speed</small></div></div>`;}).join('');
  $('rosterBuilder').querySelectorAll('select').forEach(el=>el.onchange=()=>{army[Number(el.dataset.slot)]=el.value;renderMuster();});
  const noCombat=!army.some(k=>!isWagon({kind:k}));$('deployButton').disabled=noCombat;$('musterNote').textContent=noCombat?'Add at least one fighting unit to deploy.':'Composition is locked in battle. New deployment resets the battle.';
 }
 let lastTray='';function buildTray(){
- $('unitTray').innerHTML=`<button class="unit-card commander" data-commander="true" title="Commander: move the command aura"><span class="flag-icon">⚑</span><span class="card-name">Commander</span><span class="card-number">HQ</span></button>`+battle.units.filter(mine).map((u,i)=>`<button class="unit-card" data-unit="${u.id}" title="${CLASSES[u.kind].name}"><img src="assets/portraits/${CLASSES[u.kind].portrait}.svg" alt=""><span class="card-number">${String(i+1).padStart(2,'0')}</span><span class="card-name">${CLASSES[u.kind].name}</span><span class="card-hp"><i></i></span></button>`).join('');
+ $('unitTray').innerHTML=`<button class="unit-card commander" data-commander="true" title="Commander: move the command aura"><img src="${portraitPath('commander')}" alt="Commander escort"><span class="card-name">Commander</span><span class="card-number">HQ</span></button>`+battle.units.filter(mine).map((u,i)=>`<button class="unit-card" data-unit="${u.id}" title="${CLASSES[u.kind].name}"><img src="${portraitPath(u.kind)}" alt=""><span class="card-number">${String(i+1).padStart(2,'0')}</span><span class="card-name">${CLASSES[u.kind].name}</span><span class="card-hp"><i></i></span></button>`).join('');
  $('unitTray').querySelector('[data-commander]').onclick=()=>{selected.clear();commanderSelected=true;clearOrder();updateUI();};
  $('unitTray').querySelectorAll('[data-unit]').forEach(el=>el.onclick=e=>select([Number(el.dataset.unit)],e.shiftKey));
 }
@@ -131,14 +137,14 @@ function updateUI(){
  $('unitTray').querySelectorAll('[data-unit]').forEach(el=>{const u=battle.units.find(v=>v.id===Number(el.dataset.unit));if(u)refreshUnitCard(el,u,selected.has(u.id));});
  $('unitTray').querySelector('[data-commander]')?.classList.toggle('selected',commanderSelected);
  const chosen=battle.units.filter(u=>selected.has(u.id));
- unitPanel.update(chosen,{commander:commanderSelected,phase:battle.phase,resolveUnit:id=>battle.units.find(u=>u.id===id),onFormation:setFormation,onWidth:(u,value)=>{if(net.inMatch)net.command('width',[u.id],{width:value});else u.width=value;},onFire:u=>{if(net.inMatch)net.command('fire',[u.id],{enabled:!u.fireAtWill});else u.fireAtWill=!u.fireAtWill;updateUI();},onAbility:u=>{if(!useAbility(u))text($('mapHint'),'No eligible target, or the cannon is reloading / deploying.');updateUI();}});
+ unitPanel.update(chosen,{commander:commanderSelected,commanderUnit:myCommander(),phase:battle.phase,resolveUnit:id=>battle.units.find(u=>u.id===id),onFormation:setFormation,onWidth:(u,value)=>{if(net.inMatch)net.command('width',[u.id],{width:value});else{u.width=value;u.columns=undefined;u.frontage=null;}},onFire:u=>{if(net.inMatch)net.command('fire',[u.id],{enabled:!u.fireAtWill});else u.fireAtWill=!u.fireAtWill;updateUI();},onAbility:u=>{if(!useAbility(u))text($('mapHint'),'No eligible target, or the cannon is reloading / deploying.');updateUI();}});
  const dispatch=battle.events.slice(0,4).map(e=>`<li><time>${fmt(e.time)}</time>${esc(e.text)}</li>`).join('');stableHTML($('eventLog'),dispatch,dispatch);
  $('resultPanel').classList.toggle('hidden',!battle.result);
  const outcome=battle.result&&myTeam()===1&&battle.result!=='draw'?(battle.result==='victory'?'defeat':'victory'):battle.result;
  if(battle.result&&!$('resultPanel').dataset.result){$('resultPanel').dataset.result=battle.result;$('resultPanel').innerHTML=`<span class="eyebrow">${mapDefinition(battle.mapId).name}</span><h1>${outcome==='victory'?'Victory is yours.':outcome==='defeat'?'The corps has fallen.':'A field of silence.'}</h1><p>${outcome==='victory'?'The opposing corps has broken. Your team holds the field.':outcome==='defeat'?'Your team has no fighting regiments remaining. Regroup and try a different formation.':'Neither team has fighting regiments remaining.'}</p><div class="result-stats"><div><b>${fmt(battle.time)}</b><span>Battle time</span></div><div><b>${friend}</b><span>Allied units standing</span></div><div><b>${battle.kills[myTeam()]}</b><span>Enemies destroyed</span></div></div><button class="gold" id="remuster">${net.inMatch?'Return to room':'Muster a new corps'}</button>`;$('remuster').onclick=openMuster;}
  if(!battle.result)delete $('resultPanel').dataset.result;
 }
-function draw(now){field.render(battle,{selected,myTeam:myTeam(),owner:net.inMatch?net.id:null,commanderSelected,pointer,orderMode,drag,now,paused:battle.phase!=='battle'||(!net.inMatch&&battle.paused)});}
+function draw(now){field.render(battle,{selected,myTeam:myTeam(),owner:net.inMatch?net.id:null,commanderSelected,pointer,orderMode,drag,shapeDrag,now,paused:battle.phase!=='battle'||(!net.inMatch&&battle.paused)});}
 function frame(now){const dt=Math.min(.05,(now-(lastFrame||now))/1000);lastFrame=now;if(!net.inMatch&&!$('muster').open&&!$('manual').open&&!$('online').open)stepBattle(battle,dt);draw(now);sound.update(battle,field.view,battle.phase!=='battle'||(!net.inMatch&&battle.paused));if(now-lastUI>250){updateUI();lastUI=now;}requestAnimationFrame(frame);}
 
 let roomPhase=null,wasOnline=false;
@@ -200,7 +206,7 @@ $('overviewCamera').onclick=()=>{Object.assign(field.view,{x:FIELD.width/2,z:FIE
 $('focusCamera').onclick=()=>{const u=battle.units.find(u=>selected.has(u.id));if(u)field.focus(u);else field.focus({...myCommander(),y:myCommander().y});};
 $('labelsToggle').onclick=()=>{field.showNames=!field.showNames;$('labelsToggle').classList.toggle('active',field.showNames);};
 $('graphicsQuality').onchange=e=>field.qualityMode(e.target.value);
-$('tacticalMap').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();field.view.x=(e.clientX-r.left)/r.width*FIELD.width;field.view.z=(e.clientY-r.top)/r.height*FIELD.height;};
+let miniDrag=false;const moveMini=e=>{const r=$('tacticalMap').getBoundingClientRect(),p=minimapPoint(e.clientX-r.left,e.clientY-r.top,r.width,r.height);field.view.x=p.x;field.view.z=p.y;};$('tacticalMap').onpointerdown=e=>{miniDrag=true;e.currentTarget.setPointerCapture(e.pointerId);moveMini(e);};$('tacticalMap').onpointermove=e=>{if(miniDrag)moveMini(e);};$('tacticalMap').onpointerup=()=>miniDrag=false;$('tacticalMap').onpointercancel=()=>miniDrag=false;
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#soundToggle'))sound.unlock().then(updateSoundControls).catch(()=>{});},{once:true});
 document.addEventListener('keydown',e=>{if(!e.target.closest('#soundToggle')&&!sound.unlocked)sound.unlock().then(updateSoundControls).catch(()=>{});},{once:true});
 function updateSoundControls(){
@@ -217,12 +223,12 @@ $('hideInspector').onclick=()=>{selected.clear();commanderSelected=false;updateU
 buildTray();updateUI();resize();requestAnimationFrame(frame);
 const invite=new URL(location.href).searchParams.get('room');if(invite){$('roomCode').value=invite.toUpperCase();showOnline();}else openMuster();
 // Public, read-only diagnostics for browser QA.
-window.serendipity={renderer:()=>field.diagnostics(),audio:()=>({unlocked:sound.unlocked,muted:sound.muted,musicPlaying:sound.music?!sound.music.paused:false,samples:sound.samples?.diagnostics()??null}),snapshot:()=>({phase:battle.phase,time:battle.time,result:battle.result,selected:[...selected],units:battle.units.map(u=>({id:u.id,kind:u.kind,team:u.team,hp:u.hp,morale:u.morale,x:u.x,y:u.y,routed:u.routed}))})};
+window.serendipity={camera:()=>({...field.view}),renderer:()=>field.diagnostics(),audio:()=>({unlocked:sound.unlocked,muted:sound.muted,musicPlaying:sound.music?!sound.music.paused:false,samples:sound.samples?.diagnostics()??null}),snapshot:()=>({phase:battle.phase,time:battle.time,result:battle.result,selected:[...selected],corpses:battle.corpses?.length??0,commanders:commandersOf(battle).map(c=>({id:c.id,hp:c.hp,x:c.x,y:c.y,routed:c.routed})),units:battle.units.map(u=>({id:u.id,kind:u.kind,team:u.team,hp:u.hp,morale:u.morale,x:u.x,y:u.y,routed:u.routed,angle:u.angle,formation:u.formation,columns:u.columns,frontage:u.frontage,lastShot:u.lastShot,lastMelee:u.lastMelee}))})};
 
 for(const id of ['scenarioSelect','onlineScenario'])$(id).innerHTML=Object.entries(MAPS).map(([key,m])=>`<option value="${key}">${m.name}</option>`).join('');
 $('scenarioSelect').onchange=()=>text($('scenarioDescription'),mapDefinition($('scenarioSelect').value).description);
 const scenarioChange=()=>net.send({type:'scenario',mapId:$('onlineScenario').value,gmEnabled:$('onlineGM').checked});$('onlineScenario').onchange=scenarioChange;$('onlineGM').onchange=scenarioChange;
-$('gmKind').innerHTML=Object.entries(CLASSES).map(([k,s])=>`<option value="${k}">${s.name}</option>`).join('');
+$('gmKind').innerHTML=Object.entries(CLASSES).filter(([k])=>k!=='commander').map(([k,s])=>`<option value="${k}">${s.name}</option>`).join('');
 $('gmButton').onclick=()=>{const side=Number($('gmSide').value);$('gmOwner').innerHTML='<option value="">Game Master</option>'+(net.room?.players??[]).filter(p=>p.team===side&&p.connected).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');$('gmPanel').showModal();};
 $('gmSide').onchange=()=>{const side=Number($('gmSide').value);$('gmOwner').innerHTML='<option value="">Game Master</option>'+(net.room?.players??[]).filter(p=>p.team===side&&p.connected).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');};
 $('closeGM').onclick=()=>$('gmPanel').close();
@@ -230,3 +236,6 @@ $('placeReinforcement').onclick=()=>{orderMode='reinforcement';$('gmPanel').clos
 $('assignReinforcement').onclick=()=>{if(!selected.size){$('gmStatus').textContent='Select regiments on the field first.';return;}const owner=$('gmOwner').value||null,ai=$('gmAI').checked;if(net.inMatch)net.send({type:'gm',action:'assign',ids:[...selected],owner,ai});else battle.units.filter(u=>selected.has(u.id)).forEach(u=>u.ai=ai);$('gmPanel').close();};
 
 for(const [id,type]of [['previewMusket','shot'],['previewCannon','cannon']])$(id).onclick=async()=>{await sound.preview(type);updateSoundControls();};
+
+$('drawFormation').onclick=()=>{if(!selected.size){text($('mapHint'),'Select infantry or cavalry first.');return;}orderMode='drawFormation';text($('mapHint'),'Draw a frontage on the field, then release. Shift + right-drag also stretches a straight line.');};
+$('rotateLeft').onclick=()=>field.view.yaw+=Math.PI/12;$('rotateRight').onclick=()=>field.view.yaw-=Math.PI/12;$('northCamera').onclick=()=>{field.view.yaw=0;field.view.pitch=.72;};

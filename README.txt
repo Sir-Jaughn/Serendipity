@@ -1,59 +1,152 @@
-SERENDIPITY - CORPS OF WAR
+# Serendipity: Corps of War
 
-A standalone 3D real-time tactical battle prototype with online 1v1 to 4v4.
+A standalone 3D tactical battle prototype with solo skirmishes and **1v1, 2v2, 3v3, or 4v4 online battles**. Each player commands a separate corps: up to ten military units plus a commander. A full 4v4 match can contain 80 military units and eight commanders.
 
-v0.4 fixes gray card blinking, expands the field to 160x100, increases shooting
-ranges (especially Light Infantry and artillery), adds model detail, lingering
-smoke, the supplied Malbrough soundtrack and synthesized battle sound effects.
-Use Sound on/off and Audio for separate music and effects volumes.
+The WebGL battlefield displays individual infantry, mounted cavalry, cannon batteries with crews, support wagons, standards, shadows and firing smoke. Troops form visible lines, columns, squares or open order. Figures represent regiment strength rather than independently simulated soldiers: a full infantry regiment displays 240 men, cavalry 100 horsemen, and a battery six guns. They disappear proportionally as HP falls. Combat, unit ownership and networking still run at regiment level.
 
-PLAY LOCALLY
-Double-click "Launch Serendipity.bat". Node.js must be installed.
-Keep the server window open while playing. Close it to stop the server.
-Alternatively: npm ci, then npm start; open http://127.0.0.1:4173.
-The game uses JavaScript modules and needs HTTP; do not open index.html directly.
-External fonts are optional; system fonts work offline. No account is needed locally.
-Online battles run on the Node server. See README.md for room codes, teams,
-reconnection, internet hosting and multiplayer limitations.
+The HUD floats over the full field. Unit details appear only when selected; the minimap and camera controls remain accessible. Graphics and models are original procedural geometry, with locally bundled Three.js. A WebGL 2 capable browser is required.
 
-CONTROLS
-Click a unit or roster card. Shift-click adds units. Drag empty ground to select a group.
-Right-click ground to move; right-click an enemy to attack.
-Use the order buttons and then click the map for touch-friendly commands.
-M move / A attack / C charge / H hold / R withdraw / V ability / F formation.
-Space pause / 1,2,3 speed / Escape cancel / ? field manual.
-The separate commander flag moves the command aura.
-Deployment: choose positions in the blue western zone, then Begin battle.
+## Version 0.5: battlefields, formations and Game Master
 
-SOURCE AND RULES
-Roster: Corps_System_Expanded_Illustrated_Roster.pdf, 9 pages, supplied by user.
-All 13 classes and numeric base stats are transcribed from this document.
-Portraits are extracted from the supplied PDF; source rights remain with their owners.
-Corps allocation uses the document's original-block conversion rule.
-No chained conversions or lost-slot refill. Wagons share artillery/support capacity.
+Three **240 × 160** battlefields are selectable before deployment, both solo and in online rooms:
+- **The Crown Highlands:** substantial ridges, wooded valleys and open approaches.
+- **The Two Boroughs:** a town on each side of the valley.
+- **The Siege of Bellhaven:** a large central town with two smaller villages.
 
-New prototype rules are documented in the in-game Field manual:
-command radius, stamina, terrain, formation effects, flanking, fire obstruction,
-charge interruption and battle victory conditions.
-The commander has no combat HP and is an abstract untargetable marker.
-Only Volley Fire, Rally the Line and Canister Shot are manual abilities.
-Other class abilities are automatic. Wagons automatically service nearby allies.
-Routed units withdraw permanently; victory ignores unarmed wagons.
-No campaign, save game or weather simulation is included.
-Troop figures are animated visual representations of regiment HP.
-Scroll to zoom, middle-drag to pan, Alt-drag or Q/E to rotate.
-Double-click a regiment to focus. Use Overview, minimap and Performance controls.
-No Master of Command code, executable, or artwork is used by this game.
+Troops march with animated legs, reform gradually and carry embroidered standards. Infantry has **240 personnel**, cavalry **100 horsemen**, and batteries **six guns** plus crews. Strength falls with HP; combat is simulated by regiment rather than running thousands of independent physics bodies. Select infantry and use **Line frontage** to lengthen or shorten its line. Right-click to reposition, use Attack or Charge to engage, and use Focus for a close view.
 
-FILES
-dist/data.mjs - roster values, corps capacity, presets, terrain.
-dist/engine.mjs - combat simulation and enemy AI.
-dist/app.mjs - user interface and battlefield renderer.
-dist/style.css / dist/index.html - screen layout and controls.
-npm test - solo rules and multiplayer checks, including eight WebSocket clients.
-server.mjs / rooms.mjs - authoritative multiplayer server and room state.
-dist/multiplayer.mjs - room transport and reconnection.
+Musket volleys and six-gun batteries display projectile trails. Damage arrives after flight time. Seeded accuracy considers class, range, movement and open order, so shots can miss. Howitzers use arcing shell paths. Direct fire checks intervening hills; town cover reduces damage. Regiments steer around building footprints. Buildings are static; this is lightweight movement and ballistics, not a rigid-body destruction engine.
 
-BALANCE
-The supplied roster labels most non-HP values as playtest proposals.
-The prototype implements those proposals; it does not claim finalized balance.
+**Game Master:** enable the solo sandbox checkbox before deployment. Online, the host enables **Host is Game Master** in the lobby; this resets all ready flags. The Game Master button opens reinforcement class, side, controller and AI choices. Click **Place reinforcements**, then click the field. The host can select either side and issue orders; use **Assign selected regiments** to give them to AI, the GM, or a connected player on the same side. Normal players cannot spawn, reassign, or command another player's forces. The limit is 120 regiments per battle; the GM is the existing host seat, not a ninth player. Reinforcements can arrive during deployment or battle, before the result.
+
+Order acknowledgements use short synthesized trumpet calls. Nearby marching includes synthesized drums, fife phrases, footsteps and hoof beats alongside musket reports and cannon booms. All respect Battle sounds volume. Portraits are original vector illustrations with class uniforms and equipment.
+
+**Performance:** cached formation layouts, shared/instanced geometry, automatic simpler distant soldiers, bounded projectile/smoke pools, and regiment-level simulation keep costs limited. Performance mode reduces resolution and disables shadows. Hardware performance varies; browser QA is not an FPS guarantee.
+
+Master of Command files were extracted separately for **local review**. They are not bundled in this repository or public deployment. OBJ meshes do not carry the original Unity animation rig; exported rig/animation metadata needs a separate conversion workflow.
+
+### Earlier range and audio changes
+
+The playable area is now **240 × 160 distance units** (6.4 times the original area), with multiple ridges, valleys and woodland. Camera panning, minimap navigation, two-finger pan/pinch and the on-screen direction buttons cover the entire field. Figures and gun crews follow the ground height individually.
+
+| Unit | Previous range | Current range |
+| --- | ---: | ---: |
+| Line Infantry | 8 | 14 |
+| Light Infantry | 10 | 22 |
+| Grenadiers | 7 | 12 |
+| Guard Infantry | 8 | 14 |
+| Cuirassier | 5 | 8 |
+| Carabiner | 7 | 12 |
+| Field Cannon | 18 | 36 |
+| Heavy Cannon | 24 | 48 |
+| Howitzer | 20 | 40 |
+
+These range overrides are explicit playtest balance changes requested after the original roster transcription, applied equally to solo and online play. The howitzer's minimum firing distance remains 5.
+
+The gray/normal card blinking was caused by an undefined routing flag being passed to `classList.toggle`. Flags are now initialized and explicitly converted to booleans. The inspector, deployment panel and dispatches retain their DOM nodes; unchanged canvas sizes do not reset the drawing buffer. Overlapping deployment ground planes and HUD backdrop blur have been removed. Muzzle flashes default to off and can be enabled in Audio settings.
+
+**Music:** the user-supplied recording of *Malbrough s'en va-t-en guerre*, included at `dist/assets/audio/malbrough.mp3`. Music begins after a user click, respecting browser autoplay rules. Sound on/off and separate Music / Battle sounds volume controls are available. Gunfire, cannon reports, footsteps and hoof beats are synthesized locally using Web Audio; they do not require external sound downloads. Each shot triggers its smoke and audio once, even across repeated network snapshots. Music is served with byte-range support for normal browser playback and seeking.
+
+The new map uses multiplayer protocol version 3. Old open clients are asked to reload rather than joining with obsolete bounds or ranges. Reload after deployment; existing in-memory rooms are restarted by a server redeploy.
+
+## Run
+
+Requires Node.js 20 or newer; Node.js 22 is recommended.
+
+```sh
+npm ci
+npm start
+```
+
+Open **http://localhost:4173**. On Windows, `Launch Serendipity.bat` installs dependencies if needed and starts the game. Keep its server window open while playing.
+
+For friends on the same LAN, share `http://YOUR-COMPUTER-LAN-IP:4173`. The server listens on `0.0.0.0` by default. Windows may require permission for inbound Node.js connections. Internet play needs an HTTPS Node hosting service as described below.
+
+The original static Sites preview runs solo battles. It cannot run this Node multiplayer server. GitHub Pages also cannot host this server.
+
+## Play online
+
+1. Open the game on the running Node server and choose **Play online**.
+2. Enter a commander name. Create a room or join using its six-character room code.
+3. Choose a team and customize your corps. Teams must be equal, with one to four players each.
+4. Every commander marks **Ready**. The host chooses **Start deployment**.
+5. Deploy on the western field for the blue team, or eastern field for the red team. Each player marks **Deployment ready**.
+6. The server starts the battle when all players are ready. You can command your own corps; enabled sandbox Game Masters can command both sides.
+
+Use **Copy invitation link** to invite friends. Online matches run at normal speed; menus do not pause them. After a battle, the host can open a rematch.
+
+Temporary disconnects preserve the player's seat and last orders. Automatic reconnection restores the same corps. After refreshing, choose **Resume previous seat** in the same browser tab. The resume secret is stored in that tab's session storage and never included in room snapshots. Opening the same seat elsewhere replaces the old connection. Explicitly leaving during battle withdraws that player's units.
+
+Rooms are invitation-code sessions without accounts, rankings or matchmaking. This prototype validates ownership, commands, team limits and corps composition; it is not a competitive anti-cheat platform. Disconnected lobby seats expire after 90 seconds; completely disconnected rooms expire after ten minutes. State lives in server memory and is lost on restart or redeploy.
+
+## Internet deployment
+
+Deploy this repository as a **Node web service**, rather than a static site. `render.yaml` and a Dockerfile are included.
+
+On Render, connect the GitHub repository and create a Blueprint from `render.yaml`, or configure a Web Service with:
+
+| Setting | Value |
+| --- | --- |
+| Runtime | Node.js 22 |
+| Build command | `npm ci --omit=dev` |
+| Start command | `npm start` |
+| Health endpoint | `/health` |
+| Instances | 1 |
+
+Use the host's HTTPS URL for both the game and WebSocket connections. The server reads the provider's `PORT` variable; HTTPS termination is handled by the host. The blueprint requests the free plan; confirm its current availability and limits in your hosting account before deploying. Sleeping services and deploys interrupt matches.
+
+Each room belongs to one in-memory server instance. Do not scale across multiple instances without adding shared room routing/state. The server caps rooms at 100 and limits connections and command rates; production capacity still needs load testing.
+
+For a separate frontend, list its exact origin in the server's comma-separated `ALLOWED_ORIGINS` environment variable, then enter the HTTPS Node origin in the game's online panel. Other origins are rejected by default. Opening the Node URL directly is the simplest setup.
+
+References: [Node deployment](https://render.com/docs/deploy-node-express-app), [WebSockets](https://render.com/docs/websocket).
+
+## Controls
+
+- Click a unit or roster card. Shift-click adds units; drag empty ground to select a group.
+- Right-click ground to move, or an enemy to attack. Order buttons also work with a destination click.
+- `M` move, `A` attack, `C` charge, `H` hold, `R` withdraw, `V` ability, `F` formation, `Escape` cancel.
+- Solo only: `Space` pauses; `1`, `2`, `3` set speed. Online speed and pause are server controlled.
+- Select your commander flag to move its command aura. Your units appear blue, teammates green, and enemies red.
+- Scroll to zoom. Middle-drag or arrow keys pan; Alt-drag or Q/E rotates. Double-click a regiment or use Focus to inspect it. Overview fits the field; Reset view restores the default camera. Click the minimap to recenter.
+- Labels toggles unit names. Performance quality disables shadows and lowers resolution for slower graphics hardware.
+- The in-game **Field manual** documents class abilities and prototype rules.
+
+## Roster and rules
+
+The 13 classes, base stats, original-block corps conversion rule, wagon stock and class perks follow the user-supplied *Corps System: Expanded Illustrated Roster* (nine pages). Converted blocks use the smaller of their original allocation and destination capacity: full infantry has ten slots, full cavalry eight, and full artillery/support six. Wagons share artillery capacity. No chained conversions, partial conversions or refilling lost slots.
+
+The supplied roster labels most non-HP values as playtest proposals. Added command auras, fatigue, terrain, formations, flanking, fire obstruction, charge interruption and victory rules are documented in the Field manual. The commander is an untargetable marker because commander HP is undefined. No campaign or weather simulation is included. Multiplayer deployment uses a grid within each commander's lane to give visible formations room.
+
+Portraits were extracted from the supplied roster. Source rights remain with their owners; review them before distributing artwork publicly. No Master of Command code, executable or artwork is included.
+
+## Development
+
+```sh
+npm run check
+npm test
+npm run build
+```
+
+Checks cover solo mechanics, corps validation, eight-player limits, ready checks, ownership, both teams, deployment restrictions, host migration, reconnect, victory/rematch, room expiry, eight real WebSocket clients, camera projection/picking, geometry for every class, stable HUD nodes, routing-state blinking, effect deduplication, expanded bounds/ranges and MP3 range requests. The build command bundles Three.js locally; the committed vendor bundle lets a production server start without development dependencies. Three.js's MIT license is included in `dist/vendor/THREE-LICENSE.txt`.
+
+| File | Purpose |
+| --- | --- |
+| `dist/data.mjs` | Roster, presets, capacity, terrain |
+| `dist/engine.mjs` | Shared combat simulation |
+| `dist/app.mjs` | Canvas renderer and controls |
+| `dist/battlefield.mjs` | WebGL scene, animated formations, camera, terrain, smoke and minimap |
+| `dist/fieldmath.mjs` | Shared terrain and visual formation calculations |
+| `dist/battlefield.css` | Full-screen battle HUD |
+| `fieldmath.test.mjs` | Camera, formation and model geometry checks |
+| `dist/multiplayer.mjs` | Browser transport and reconnect |
+| `dist/hud.mjs` | Persistent unit inspector and card updates |
+| `dist/presentation.mjs` | Stable DOM updates and effect identity |
+| `dist/audio.mjs` | Music and positional synthesized battle effects |
+| `presentation.test.mjs` | Blinking, audio, map and media regressions |
+| `rooms.mjs` | Lobby, command validation and ownership |
+| `server.mjs` | HTTP/WebSocket server and simulation loop |
+| `test.mjs` | Solo gameplay checks |
+| `multiplayer.test.mjs` | Multiplayer rules and real-socket integration |
+
+No credentials are required in source. `.env` files and `node_modules` are ignored.

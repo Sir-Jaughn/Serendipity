@@ -2,13 +2,32 @@
 
 A standalone 3D tactical battle prototype with solo skirmishes and **1v1, 2v2, 3v3, or 4v4 online battles**. Each player commands a separate corps: up to ten military units plus a commander. A full 4v4 match can contain 80 military units and eight commanders.
 
-The WebGL battlefield displays individual infantry, mounted cavalry, cannon batteries with crews, support wagons, standards, shadows and firing smoke. Troops form visible lines, columns, squares or open order. Figures represent regiment strength rather than independently simulated soldiers: a full infantry regiment displays 48 figures and full cavalry 18. They disappear proportionally as HP falls. Combat, unit ownership and networking still run at regiment level.
+The WebGL battlefield displays individual infantry, mounted cavalry, cannon batteries with crews, support wagons, standards, shadows and firing smoke. Troops form visible lines, columns, squares or open order. Figures represent regiment strength rather than independently simulated soldiers: a full infantry regiment displays 240 men, cavalry 100 horsemen, and a battery six guns. They disappear proportionally as HP falls. Combat, unit ownership and networking still run at regiment level.
 
 The HUD floats over the full field. Unit details appear only when selected; the minimap and camera controls remain accessible. Graphics and models are original procedural geometry, with locally bundled Three.js. A WebGL 2 capable browser is required.
 
-## Version 0.4: expanded field and audio
+## Version 0.5: battlefields, formations and Game Master
 
-The playable area is now **160 × 100 distance units** (2.67 times the original area), with multiple ridges, valleys and woodland. Camera panning, minimap navigation, two-finger pan/pinch and the on-screen direction buttons cover the entire field. Figures and gun crews follow the ground height individually.
+Three **240 × 160** battlefields are selectable before deployment, both solo and in online rooms:
+- **The Crown Highlands:** substantial ridges, wooded valleys and open approaches.
+- **The Two Boroughs:** a town on each side of the valley.
+- **The Siege of Bellhaven:** a large central town with two smaller villages.
+
+Troops march with animated legs, reform gradually and carry embroidered standards. Infantry has **240 personnel**, cavalry **100 horsemen**, and batteries **six guns** plus crews. Strength falls with HP; combat is simulated by regiment rather than running thousands of independent physics bodies. Select infantry and use **Line frontage** to lengthen or shorten its line. Right-click to reposition, use Attack or Charge to engage, and use Focus for a close view.
+
+Musket volleys and six-gun batteries display projectile trails. Damage arrives after flight time. Seeded accuracy considers class, range, movement and open order, so shots can miss. Howitzers use arcing shell paths. Direct fire checks intervening hills; town cover reduces damage. Regiments steer around building footprints. Buildings are static; this is lightweight movement and ballistics, not a rigid-body destruction engine.
+
+**Game Master:** enable the solo sandbox checkbox before deployment. Online, the host enables **Host is Game Master** in the lobby; this resets all ready flags. The Game Master button opens reinforcement class, side, controller and AI choices. Click **Place reinforcements**, then click the field. The host can select either side and issue orders; use **Assign selected regiments** to give them to AI, the GM, or a connected player on the same side. Normal players cannot spawn, reassign, or command another player's forces. The limit is 120 regiments per battle; the GM is the existing host seat, not a ninth player. Reinforcements can arrive during deployment or battle, before the result.
+
+Order acknowledgements use short synthesized trumpet calls. Nearby marching includes synthesized drums, fife phrases, footsteps and hoof beats alongside musket reports and cannon booms. All respect Battle sounds volume. Portraits are original vector illustrations with class uniforms and equipment.
+
+**Performance:** cached formation layouts, shared/instanced geometry, automatic simpler distant soldiers, bounded projectile/smoke pools, and regiment-level simulation keep costs limited. Performance mode reduces resolution and disables shadows. Hardware performance varies; browser QA is not an FPS guarantee.
+
+Master of Command files were extracted separately for **local review**. They are not bundled in this repository or public deployment. OBJ meshes do not carry the original Unity animation rig; exported rig/animation metadata needs a separate conversion workflow.
+
+### Earlier range and audio changes
+
+The playable area is now **240 × 160 distance units** (6.4 times the original area), with multiple ridges, valleys and woodland. Camera panning, minimap navigation, two-finger pan/pinch and the on-screen direction buttons cover the entire field. Figures and gun crews follow the ground height individually.
 
 | Unit | Previous range | Current range |
 | --- | ---: | ---: |
@@ -28,7 +47,7 @@ The gray/normal card blinking was caused by an undefined routing flag being pass
 
 **Music:** the user-supplied recording of *Malbrough s'en va-t-en guerre*, included at `dist/assets/audio/malbrough.mp3`. Music begins after a user click, respecting browser autoplay rules. Sound on/off and separate Music / Battle sounds volume controls are available. Gunfire, cannon reports, footsteps and hoof beats are synthesized locally using Web Audio; they do not require external sound downloads. Each shot triggers its smoke and audio once, even across repeated network snapshots. Music is served with byte-range support for normal browser playback and seeking.
 
-The new map uses multiplayer protocol version 2. Old open clients are asked to reload rather than joining with obsolete bounds or ranges. Reload after deployment; existing in-memory rooms are restarted by a server redeploy.
+The new map uses multiplayer protocol version 3. Old open clients are asked to reload rather than joining with obsolete bounds or ranges. Reload after deployment; existing in-memory rooms are restarted by a server redeploy.
 
 ## Run
 
@@ -52,7 +71,7 @@ The original static Sites preview runs solo battles. It cannot run this Node mul
 3. Choose a team and customize your corps. Teams must be equal, with one to four players each.
 4. Every commander marks **Ready**. The host chooses **Start deployment**.
 5. Deploy on the western field for the blue team, or eastern field for the red team. Each player marks **Deployment ready**.
-6. The server starts the battle when all players are ready. You can only command your own corps.
+6. The server starts the battle when all players are ready. You can command your own corps; enabled sandbox Game Masters can command both sides.
 
 Use **Copy invitation link** to invite friends. Online matches run at normal speed; menus do not pause them. After a battle, the host can open a rematch.
 

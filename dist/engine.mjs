@@ -1,18 +1,18 @@
-import {CLASSES,DEFAULT_ARMY,terrainAt,FIELD} from './data.mjs';
+import {CLASSES,DEFAULT_ARMY,terrainAt,FIELD,MAPS,terrainOnMap,establishment,buildingsFor,heightOnMap} from './data.mjs';
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const isGun=u=>['field','heavy','howitzer'].includes(u.kind);
 export const isWagon=u=>['ammo','medical'].includes(u.kind);
 export const active=u=>u.hp>0&&!u.routed;
 export const inCommand=(b,u)=>(b.playerCommanders??b.commanders.map((c,team)=>({...c,team}))).some(c=>c.team===u.team&&distance(u,c)<=9);
-export function createBattle(army=DEFAULT_ARMY,enemy=DEFAULT_ARMY,seed=42){
+export function createBattle(army=DEFAULT_ARMY,enemy=DEFAULT_ARMY,seed=42,mapId='hills'){
  let id=0;const units=[];
  for(const [team,list] of [[0,army],[1,enemy]])list.forEach((kind,i)=>{
   const s=CLASSES[kind],rear=s.category==='support',cav=s.category==='cavalry';
-  units.push({id:id++,kind,team,x:team?FIELD.width-(rear?12:cav?27:31):(rear?12:cav?27:31),y:12+i*(FIELD.height-24)/Math.max(1,list.length-1),angle:team?Math.PI:0,hp:s.hp,morale:s.morale,stamina:100,ammo:s.ammo,stock:kind==='ammo'?30:kind==='medical'?60:0,formation:kind==='light'?'open':'line',order:'hold',destination:null,target:null,fireAtWill:true,reload:1+i*.27,meleeTimer:0,chargeCooldown:0,abilityCooldown:0,deploy:0,moving:false,marked:null,harassed:{},lastHeal:-20,lastSupply:-20,supportTimer:0,volley:false,chargeReady:false,deployRequired:isGun({kind})?{field:4,heavy:8,howitzer:6}[kind]:0});
+  units.push({id:id++,kind,team,x:team?FIELD.width-(rear?12:cav?27:31):(rear?12:cav?27:31),y:16+(i%5)*(FIELD.height-32)/4,angle:team?Math.PI:0,hp:s.hp,morale:s.morale,stamina:100,ammo:s.ammo,stock:kind==='ammo'?30:kind==='medical'?60:0,formation:kind==='light'?'open':'line',order:'hold',destination:null,target:null,fireAtWill:true,reload:1+i*.27,meleeTimer:0,chargeCooldown:0,abilityCooldown:0,deploy:0,moving:false,marked:null,harassed:{},lastHeal:-20,lastSupply:-20,supportTimer:0,volley:false,chargeReady:false,deployRequired:isGun({kind})?{field:4,heavy:8,howitzer:6}[kind]:0});
  });
- for(const u of units){u.routed=false;u.escaped=false;}
- return {units,time:0,phase:'deployment',speed:1,paused:false,result:null,seed,generation:seed,effectSerial:0,field:FIELD,commanders:[{x:22,y:FIELD.height/2},{x:FIELD.width-22,y:FIELD.height/2}],effects:[],events:[{time:0,text:'Arrange your corps, then begin the battle.'}],kills:[0,0],shots:0};
+ for(const u of units){u.routed=false;u.escaped=false;u.width=1;u.ai=u.team===1;}
+ return {units,mapId:Object.hasOwn(MAPS,mapId)?mapId:'hills',projectiles:[],misses:0,buildings:buildingsFor(mapId),time:0,phase:'deployment',speed:1,paused:false,result:null,seed,generation:seed,effectSerial:0,field:FIELD,commanders:[{x:22,y:FIELD.height/2},{x:FIELD.width-22,y:FIELD.height/2}],effects:[],events:[{time:0,text:'Arrange your corps, then begin the battle.'}],kills:[0,0],shots:0};
 }
 function random(b){b.seed=(1664525*b.seed+1013904223)>>>0;return b.seed/4294967296;}
 export function log(b,text){b.events.unshift({time:b.time,text});b.events.length=Math.min(35,b.events.length);}
@@ -37,8 +37,8 @@ export function ability(b,u){
 export function damage(b,a,v,hp,morale,type='melee'){
  if(v.hp<=0)return;
  const s=CLASSES[v.kind];let m=1;
- if(type==='shot'&&terrainAt(v.x,v.y)==='forest')m*=.75;
- if(type==='shot'&&terrainAt(v.x,v.y)==='ridge')m*=.9;
+ if(type==='shot'&&terrainOnMap(v.x,v.y,b.mapId)==='forest')m*=.75;
+ if(type==='shot'&&terrainOnMap(v.x,v.y,b.mapId)==='ridge')m*=.9;
  if(type==='splash'&&(v.kind==='light'||v.formation==='open'))m*=.75;
  if(type==='charge'&&(v.kind==='light'||v.formation==='open'))m*=1.25;
  if(type==='charge'&&v.formation==='square'&&CLASSES[a.kind].category==='cavalry')m*=.5;
@@ -49,7 +49,7 @@ export function damage(b,a,v,hp,morale,type='melee'){
  if(v.kind==='line'&&!v.moving&&v.formation!=='open')mm*=.75;
  if(type==='charge'&&v.kind==='guard'&&!v.moving&&CLASSES[a.kind].category==='cavalry')mm*=.65;
  if(inCommand(b,v))mm*=.85;
- const dealt=Math.max(0,Math.round(hp*m*(1-s.armor)));
+ if(type==='shot'&&b.buildings?.some(h=>distance(h,v)<5))m*=.8;const dealt=Math.max(0,Math.round(hp*m*(1-s.armor)));
  v.hp=Math.max(0,v.hp-dealt);v.morale=Math.max(0,v.morale-morale*mm);
  b.effects.push({id:++b.effectSerial,type:'hit',x:v.x,y:v.y,value:dealt,ttl:.85});
  if(v.hp<=0){b.kills[a.team]++;log(b,s.name+' '+(v.team?'enemy':'friendly')+' destroyed.');b.units.filter(n=>n.team===v.team&&active(n)&&distance(n,v)<7).forEach(n=>n.morale=Math.max(0,n.morale-5));}
@@ -62,6 +62,7 @@ function canShoot(b,u,v){
  if(!s.ranged||u.ammo<=0||u.reload>0||d>s.range||(u.kind==='howitzer'&&d<5)||u.formation==='square')return false;
  if(u.moving&&!['light','cuirassier','carabiner'].includes(u.kind))return false;
  if(isGun(u)&&(u.moving||u.deploy<u.deployRequired))return false;
+ if(u.kind!=='howitzer'){const d=distance(u,v);for(let t=.15;t<.9;t+=.15)if(heightOnMap(u.x+(v.x-u.x)*t,u.y+(v.y-u.y)*t,b.mapId)>heightOnMap(u.x,u.y,b.mapId)*(1-t)+heightOnMap(v.x,v.y,b.mapId)*t+1.6)return false;}
  // Infantry and direct-fire guns cannot fire through friendly formations.
  if(u.kind!=='howitzer'){
   const dx=v.x-u.x,dy=v.y-u.y,len=dx*dx+dy*dy;
@@ -75,11 +76,13 @@ function shoot(b,u,v){
  if(u.kind==='heavy'){extra=15;if(isGun(v)&&v.deploy>=v.deployRequired)power*=1.25;}
  if(u.kind==='howitzer')extra=10;
  if(u.kind==='carabiner'&&b.time-(u.harassed[v.id]??-8)>=8){extra+=4;u.harassed[v.id]=b.time;}
- damage(b,u,v,power,5+extra,'shot');u.ammo--;u.reload=s.reload;b.shots++;
- b.effects.push({id:++b.effectSerial,source:u.id,type:isGun(u)?'cannon':'shot',x:u.x,y:u.y,x2:v.x,y2:v.y,ttl:isGun(u)?.45:.2,indirect:u.kind==='howitzer'});
- const nearby=b.units.filter(n=>n!==v&&n.team!==u.team&&n.hp>0&&distance(n,v)<(u.kind==='howitzer'?3:2)).sort((a,c)=>distance(a,v)-distance(c,v));
- if(u.kind==='field'&&nearby[0])damage(b,u,nearby[0],power*.25,0,'splash');
- if(u.kind==='howitzer')nearby.slice(0,2).forEach(n=>damage(b,u,n,power*.5,5,'splash'));
+ const chance=shotAccuracy(u,v),hit=random(b)<chance;
+ const ex=v.x+(hit?0:(random(b)-.5)*10),ey=v.y+(hit?0:(random(b)-.5)*10);
+ const flight=Math.max(.18,Math.min(2.5,distance(u,v)/(isGun(u)?32:85)));
+ b.projectiles??=[];b.projectiles.push({source:u.id,target:v.id,x:u.x,y:u.y,x2:ex,y2:ey,remaining:flight,duration:flight,power,morale:5+extra,hit,kind:u.kind});
+ if(!hit)b.misses=(b.misses??0)+1;u.ammo--;u.reload=s.reload;b.shots++;
+ b.effects.push({id:++b.effectSerial,source:u.id,type:isGun(u)?'cannon':'shot',x:u.x,y:u.y,x2:ex,y2:ey,hit,duration:flight,ttl:Math.max(.5,flight),indirect:u.kind==='howitzer'});
+
 }
 function support(b,u,dt){
  u.supportTimer=Math.max(0,u.supportTimer-dt);if(u.stock<=0||u.supportTimer>0)return;
@@ -89,11 +92,13 @@ function support(b,u,dt){
  else{v=allies.filter(v=>CLASSES[v.kind].category!=='support'&&v.hp<CLASSES[v.kind].hp&&b.time-v.lastHeal>=20).sort((a,c)=>a.hp-c.hp)[0];if(v){amount=Math.min(12,u.stock,CLASSES[v.kind].hp-v.hp);v.hp+=amount;v.lastHeal=b.time;}}
  if(v){u.stock-=amount;u.supportTimer=20;b.effects.push({id:++b.effectSerial,type:'rally',x:v.x,y:v.y,ttl:1});log(b,CLASSES[u.kind].name+' restores '+amount+(u.kind==='ammo'?' shots.':' HP.'));}
 }
-function move(u,p,dt,speed=1){
+function move(u,p,dt,speed=1,mapId='hills'){
  const d=distance(u,p);if(d<.18){u.moving=false;return true;}
- const s=CLASSES[u.kind],terrain=terrainAt(u.x,u.y),terrainMod=terrain==='forest'?.65:terrain==='mud'?.5:1;
+ const s=CLASSES[u.kind],terrain=terrainOnMap(u.x,u.y,mapId),terrainMod=terrain==='forest'?.65:terrain==='mud'?.5:1;
  let pace=s.speed*.2*terrainMod*speed*(u.stamina<10?.55:u.stamina<25?.75:1)*(u.formation==='column'?1.2:u.formation==='square'?.55:u.formation==='open'?1.1:1);
  if(u.kind==='light'&&u.order==='attack')pace*=.5;
+ const obstacle=buildingsFor(mapId).find(h=>{const dx=p.x-u.x,dy=p.y-u.y,len=dx*dx+dy*dy,t=clamp(((h.x-u.x)*dx+(h.y-u.y)*dy)/Math.max(.001,len),0,1);return t>0&&t<1&&Math.abs(u.x+t*dx-h.x)<h.rx+1&&Math.abs(u.y+t*dy-h.y)<h.ry+1;});
+ if(obstacle&&distance(u,obstacle)<10){p={x:obstacle.x+(u.x<obstacle.x?-1:1)*(obstacle.rx+2.5),y:obstacle.y+(p.y<obstacle.y?-1:1)*(obstacle.ry+2.5)};}
  const step=Math.min(d,pace*dt);u.angle=Math.atan2(p.y-u.y,p.x-u.x);u.x+=Math.cos(u.angle)*step;u.y+=Math.sin(u.angle)*step;u.moving=true;return false;
 }
 function ai(b,u,enemies){
@@ -114,6 +119,9 @@ function ai(b,u,enemies){
 export function stepBattle(b,dt){
  if(b.phase!=='battle'||b.paused||b.result)return;
  dt=clamp(dt,0,.1)*b.speed;b.time+=dt;
+ b.projectiles??=[];
+ for(const p of b.projectiles){p.remaining-=dt;if(p.remaining<=0){const a=b.units.find(u=>u.id===p.source),v=b.units.find(u=>u.id===p.target);if(a&&v&&p.hit&&distance(v,{x:p.x2,y:p.y2})<4){damage(b,a,v,p.power,p.morale,'shot');if(p.kind==='howitzer'||p.kind==='field')b.units.filter(n=>n!==v&&n.team!==a.team&&n.hp>0&&distance(n,v)<(p.kind==='howitzer'?3:2)).slice(0,p.kind==='howitzer'?2:1).forEach(n=>damage(b,a,n,p.power*(p.kind==='howitzer'?.5:.25),5,'splash'));}b.effects.push({id:++b.effectSerial,type:'impact',x:p.x2,y:p.y2,x2:p.x2,y2:p.y2,ttl:.4});}}
+ b.projectiles=b.projectiles.filter(p=>p.remaining>0);
  b.effects.forEach(e=>e.ttl-=dt);b.effects=b.effects.filter(e=>e.ttl>0);
  for(const u of b.units){
   if(u.hp<=0||u.escaped)continue;
@@ -122,17 +130,17 @@ export function stepBattle(b,dt){
   if(u.routed){move(u,{x:u.team?FIELD.width+3:-3,y:u.y},dt,1.3);if(u.x<-2||u.x>FIELD.width+2)u.escaped=true;continue;}
   const enemies=b.units.filter(v=>v.team!==u.team&&v.hp>0&&!v.escaped);
   const fighting=enemies.filter(active);
-  if(u.team===1&&!b.multiplayer)ai(b,u,fighting);
+  if(u.ai||(u.team===1&&!b.multiplayer&&u.ai!==false))ai(b,u,fighting);
   let target=b.units.find(v=>v.id===u.target&&v.hp>0&&!v.escaped);
   if(!target&&u.target!==null){u.target=null;u.order='hold';}
   u.moving=false;
   const nearest=[...enemies].sort((a,c)=>distance(u,a)-distance(u,c))[0];
   if((u.order==='attack'||u.order==='charge')&&!target){target=nearest;u.target=target?.id??null;}
-  if(u.order==='move'&&u.destination){if(move(u,u.destination,dt)){u.destination=null;u.order='hold';}}
+  if(u.order==='move'&&u.destination){if(move(u,u.destination,dt,1,b.mapId)){u.destination=null;u.order='hold';}}
   else if(target&&(u.order==='attack'||u.order==='charge')){
    const d=distance(u,target),stop=u.order==='charge'||!s.ranged||u.ammo<=0?1.5:Math.max(2,s.range*.85);
    if(u.order==='charge'&&d>3&&u.chargeCooldown<=0)u.chargeReady=true;
-   if(d>stop){move(u,target,dt,u.order==='charge'?1.6:1);if(u.order==='charge')u.stamina=Math.max(0,u.stamina-dt*1.5);}
+   if(d>stop){move(u,target,dt,u.order==='charge'?1.6:1,b.mapId);if(u.order==='charge')u.stamina=Math.max(0,u.stamina-dt*1.5);}
    else u.angle=Math.atan2(target.y-u.y,target.x-u.x);
   }
   if(u.moving){u.deploy=0;u.stamina=Math.max(0,u.stamina-dt*.35);}
@@ -158,4 +166,11 @@ export function stepBattle(b,dt){
  }
  const alive=[0,1].map(team=>b.units.some(u=>u.team===team&&active(u)&&!isWagon(u)));
  if(!alive[0]||!alive[1]){b.result=!alive[0]&&!alive[1]?'draw':alive[0]?'victory':'defeat';b.phase='result';log(b,b.result==='victory'?'The enemy corps has broken.':b.result==='defeat'?'Your corps can no longer fight.':'Both corps have broken.');}
+}
+
+export function shotAccuracy(u,v){const s=CLASSES[u.kind],range=Math.min(1,distance(u,v)/Math.max(1,s.range));return clamp((u.kind==='light'?.9:isGun(u)?.77:.81)-range*.28-(u.moving?.18:0)-(v.moving?.1:0)-(v.formation==='open'?.09:0),.2,.95);}
+export function reinforce(b,{kind,team,point,owner=null,ownerName='Game Master',ai=false}){
+ if(!Object.hasOwn(CLASSES,kind)||![0,1].includes(team)||!point||!Number.isFinite(point.x)||!Number.isFinite(point.y)||point.x<2||point.y<2||point.x>FIELD.width-2||point.y>FIELD.height-2)throw new Error('Invalid reinforcement.');
+ if(b.units.length>=120)throw new Error('Battlefield limit: 120 regiments.');
+ const u=createBattle([kind],[],b.seed,b.mapId).units[0];u.id=Math.max(-1,...b.units.map(u=>u.id))+1;Object.assign(u,{team,x:point.x,y:point.y,angle:team?Math.PI:0,owner,ownerName,ai,deploy:0});b.units.push(u);log(b,CLASSES[kind].name+' reinforcements arrive for '+(team?'Red':'Blue')+'.');return u;
 }

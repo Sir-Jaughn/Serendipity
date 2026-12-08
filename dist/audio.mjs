@@ -21,9 +21,12 @@ export class BattleAudio{
    if(t<this.nextMusket)return;this.nextMusket=t+.055;for(let i=0;i<3;i++){this.burst(.22,.25*mix.gain,4200,mix.pan,i*.025);this.tone(170,.13,.14*mix.gain,i*.025,'triangle',mix.pan);}
   }
  }
+ acknowledge(order='move'){
+  if(!this.unlocked||!this.context||this.muted)return;const now=this.context.currentTime;if(now<(this.nextAck??0))return;this.nextAck=now+1.2;const notes=order==='charge'?[392,523,659,784]:[392,523,523];notes.forEach((n,i)=>this.tone(n,.14,.045,i*.13,'triangle'));
+ }
  update(battle,view,paused=false){
   const effects=this.tracker.consume(battle);if(!this.unlocked||this.muted||paused)return;for(const e of effects)if(e.type==='shot'||e.type==='cannon')this.shot(e,view);
-  if(this.context&&battle.phase==='battle'&&this.context.currentTime>=this.nextMarch){const close=battle.units.filter(u=>u.hp>0&&u.moving&&Math.hypot(u.x-view.x,u.y-view.z)<45);if(close.length){const cavalry=close.some(u=>['hussar','lancer','cuirassier','carabiner'].includes(u.kind));this.tone(cavalry?105:155,.055,cavalry?.045:.025,0,'triangle');if(cavalry)this.tone(130,.055,.035,.12,'triangle');}this.nextMarch=this.context.currentTime+.35;}
+  if(this.context&&battle.phase==='battle'&&this.context.currentTime>=this.nextMarch){const close=battle.units.filter(u=>u.hp>0&&u.moving&&Math.hypot(u.x-view.x,u.y-view.z)<45);if(close.length){this.burst(.09,.035,1800);this.tone(90,.12,.045);if(this.context.currentTime>=(this.nextFife??0)){[784,880,988,880].forEach((n,i)=>this.tone(n,.15,.012,i*.18,'sine'));this.nextFife=this.context.currentTime+12;}const cavalry=close.some(u=>['hussar','lancer','cuirassier','carabiner'].includes(u.kind));this.tone(cavalry?105:155,.055,cavalry?.045:.025,0,'triangle');if(cavalry)this.tone(130,.055,.035,.12,'triangle');}this.nextMarch=this.context.currentTime+.35;}
   if(battle.phase==='result'&&this.phase!=='result'){for(let i=0;i<3;i++)this.tone([330,415,495][i],.6,.08,i*.2,'triangle');}this.phase=battle.phase;
  }
 }

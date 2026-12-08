@@ -16,5 +16,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - run: npm run build:models
+      - run: git diff --exit-code -- dist/vendor dist/assets/models
       - run: npm run check
       - run: npm test

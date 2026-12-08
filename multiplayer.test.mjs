@@ -1,3 +1,4 @@
+import {applyRoomDelta} from './dist/wire.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {WebSocket} from 'ws';
@@ -67,7 +68,7 @@ test('Four corps per side exchange fire under human-issued orders with valid com
 });
 
 class Client{
- constructor(url){this.ws=new WebSocket(url);this.messages=[];this.waiters=[];this.ws.on('message',raw=>{const m=JSON.parse(raw);this.messages.push(m);for(const w of [...this.waiters])if(w.predicate(m)){this.waiters.splice(this.waiters.indexOf(w),1);clearTimeout(w.timeout);w.resolve(m);}});}
+ constructor(url){this.ws=new WebSocket(url);this.messages=[];this.waiters=[];this.ws.on('message',raw=>{let m=JSON.parse(raw);if(m.type==='state')this.room=m.room;else if(m.type==='delta'){this.room=applyRoomDelta(this.room,m.patch);m={type:'state',room:this.room};}this.messages.push(m);for(const w of [...this.waiters])if(w.predicate(m)){this.waiters.splice(this.waiters.indexOf(w),1);clearTimeout(w.timeout);w.resolve(m);}});}
  async open(){await new Promise((resolve,reject)=>{this.ws.once('open',resolve);this.ws.once('error',reject);});}
  send(m){this.ws.send(JSON.stringify({protocol:FIELD.protocol,...m}));}
  wait(predicate,from=0){const found=this.messages.slice(from).find(predicate);if(found)return Promise.resolve(found);return new Promise((resolve,reject)=>{const w={predicate,resolve,timeout:setTimeout(()=>{this.waiters=this.waiters.filter(x=>x!==w);reject(new Error('Timed out waiting for room message'));},5000)};this.waiters.push(w);});}

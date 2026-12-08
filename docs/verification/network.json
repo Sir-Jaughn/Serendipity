@@ -1,0 +1,33 @@
+{
+  "recordedAt": "2026-12-08T16:55:35.493Z",
+  "node": "v20.19.0",
+  "note": "Uncompressed JSON, 20 Hz simulation, 10 Hz broadcast, full recovery every 3 seconds; 60 simulated seconds with combat. All reconstructed states asserted equal. CPU timings include test host overhead.",
+  "results": [
+    {
+      "teams": "1v1",
+      "viewers": 3,
+      "simulatedSeconds": 60,
+      "fullOnlyBytes": 142156029,
+      "deltaWithRecoveryBytes": 8291556,
+      "reductionPercent": 94.16728501891397,
+      "averagePerClientKBps": 44.9845703125,
+      "fulls": 60,
+      "deltas": 1740,
+      "simulationMs": 595.596400000017,
+      "totalBenchmarkMs": 9461.0673
+    },
+    {
+      "teams": "4v4",
+      "viewers": 9,
+      "simulatedSeconds": 60,
+      "fullOnlyBytes": 810552537,
+      "deltaWithRecoveryBytes": 63240291,
+      "reductionPercent": 92.19787884027066,
+      "averagePerClientKBps": 114.366845703125,
+      "fulls": 180,
+      "deltas": 5220,
+      "simulationMs": 11197.326499999965,
+      "totalBenchmarkMs": 78900.63709999999
+    }
+  ]
+}

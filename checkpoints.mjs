@@ -1,0 +1,6 @@
+import {readFile,mkdir,writeFile,rename} from 'node:fs/promises';
+import path from 'node:path';
+import {FIELD,MAPS} from './dist/data.mjs';
+// Optional private, local checkpoint. Render free disks do not survive replacement/deploys reliably.
+export async function saveCheckpoint(manager,file){const state={protocol:FIELD.protocol,saved:Date.now(),rooms:[...manager.rooms.values()]};await mkdir(path.dirname(file),{recursive:true});await writeFile(file+'.next',JSON.stringify(state),{mode:0o600});await rename(file+'.next',file);}
+export async function loadCheckpoint(manager,file){try{const bytes=await readFile(file);if(bytes.length>16*1024*1024)throw Error('Checkpoint exceeds size limit');const state=JSON.parse(bytes);if(state.protocol!==FIELD.protocol||!Array.isArray(state.rooms))throw Error('Checkpoint protocol mismatch');for(const r of state.rooms.slice(0,manager.maxRooms)){if(!/^[A-F0-9]{6}$/.test(r.code)||!Object.hasOwn(MAPS,r.mapId)||!Array.isArray(r.players)||r.players.length>9||!['lobby','deployment','battle','result'].includes(r.phase))continue;r.players.forEach(p=>{p.connected=false;p.lastSeen=manager.now();});r.updated=manager.now();manager.rooms.set(r.code,r);}return manager.rooms.size;}catch(e){if(e.code==='ENOENT')return 0;throw e;}}

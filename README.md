@@ -1,10 +1,21 @@
 # Serendipity: Corps of War
 
-A standalone 3D tactical battle prototype with solo skirmishes and **online battles with 1?4 players per side, including unequal teams**. Each player commands a separate corps: up to ten military units plus a commander. A full 4v4 match can contain 80 military units and eight commanders.
+## Development overhaul — 0.10.0-dev
+
+This branch adds original skeletal GLB models, shared GPU crowd animation, an independent [model studio](dist/studio.html), reliable room lifecycle controls, state deltas, graphics presets, camera tracking and expanded battlefield dressing. It is a development build; the production deployment is unchanged. The version sections below preserve earlier feature history.
+
+Run `npm ci` then `npm start`, and open the server address printed in the terminal. The studio is at `/studio.html` on the same server. `PORT=4174` is the default used by the optional browser QA scripts. Multiplayer clients and servers must both use protocol 8.
+
+Verification and limits: [test results](TEST_RESULTS.md), [performance measurements](PERFORMANCE_REPORT.md), [bug report](BUG_REPORT.md), [changelog](CHANGELOG.md), [development roadmap](DEVELOPMENT_ROADMAP.md), [asset licenses](ASSET_LICENSES.md).
+
+Optional local recovery: set `ROOM_STATE_PATH` to a private writable path outside `dist/`. Checkpoints are written every five seconds and on graceful shutdown. They contain resume secrets and must not be published. This does not provide durable cross-deployment storage on an ephemeral filesystem. By default no checkpoint file is written.
+
+
+A standalone 3D tactical battle prototype with solo skirmishes and **online battles with 1–4 players per side, including unequal teams**. Each player commands a separate corps: up to ten military units plus a commander. A full 4v4 match can contain 80 military units and eight commanders.
 
 The WebGL battlefield displays individual infantry, mounted cavalry, cannon batteries with crews, support wagons, standards, shadows and firing smoke. Troops form visible lines, columns, squares or open order. Figures represent regiment strength rather than independently simulated soldiers: a full infantry regiment displays 240 men, cavalry 100 horsemen, and a battery six guns. They disappear proportionally as HP falls. Combat, unit ownership and networking still run at regiment level.
 
-The HUD floats over the full field. Unit details appear only when selected; the minimap and camera controls remain accessible. Graphics and models are original procedural geometry, with locally bundled Three.js. A WebGL 2 capable browser is required.
+The HUD floats over the full field. Unit details appear only when selected; the minimap and camera controls remain accessible. Graphics use original generated GLB meshes and authored procedural scenery, with locally bundled Three.js. A WebGL 2 capable browser is required.
 
 ## Version 0.9: abundant ammo, active abilities and command HUD
 

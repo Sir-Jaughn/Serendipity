@@ -1,0 +1,98 @@
+{
+  "license": "Original Serendipity assets, CC0-1.0 dedication",
+  "sources": [
+    "scripts/model-source.mjs",
+    "scripts/props-source.mjs"
+  ],
+  "clips": [
+    "idle",
+    "attention",
+    "march",
+    "run",
+    "turn_left",
+    "turn_right",
+    "reform",
+    "present",
+    "aim",
+    "fire",
+    "reload",
+    "kneel",
+    "charge",
+    "melee",
+    "retreat",
+    "rout",
+    "hit",
+    "death",
+    "throw",
+    "walk",
+    "trot",
+    "canter",
+    "gallop",
+    "mounted_sword",
+    "mounted_lance",
+    "mounted_fire",
+    "crew_load",
+    "crew_ram",
+    "crew_push",
+    "crew_fire",
+    "abandon"
+  ],
+  "models": [
+    {
+      "name": "infantry",
+      "bytes": 828584,
+      "vertices": 2410,
+      "triangles": 4544,
+      "bones": 19
+    },
+    {
+      "name": "infantry-low",
+      "bytes": 781220,
+      "vertices": 1818,
+      "triangles": 3360,
+      "bones": 19
+    },
+    {
+      "name": "mounted",
+      "bytes": 1414604,
+      "vertices": 3030,
+      "triangles": 5708,
+      "bones": 35
+    },
+    {
+      "name": "mounted-low",
+      "bytes": 1358924,
+      "vertices": 2334,
+      "triangles": 4316,
+      "bones": 35
+    },
+    {
+      "name": "artillery",
+      "bytes": 183304,
+      "vertices": 896,
+      "triangles": 600,
+      "bones": 4
+    },
+    {
+      "name": "artillery-low",
+      "bytes": 160688,
+      "vertices": 584,
+      "triangles": 368,
+      "bones": 4
+    },
+    {
+      "name": "wagon",
+      "bytes": 298984,
+      "vertices": 1640,
+      "triangles": 820,
+      "bones": 6
+    },
+    {
+      "name": "wagon-low",
+      "bytes": 269004,
+      "vertices": 1224,
+      "triangles": 612,
+      "bones": 6
+    }
+  ]
+}

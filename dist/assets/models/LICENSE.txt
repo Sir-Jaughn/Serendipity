@@ -1,0 +1,13 @@
+Original Serendipity model assets
+
+CC0 1.0 Universal Public Domain Dedication
+https://creativecommons.org/publicdomain/zero/1.0/
+
+To the extent possible under law, the author has waived copyright and related
+rights in these original generated GLB model and animation assets. They are
+provided without warranty. This dedication covers the original assets in this
+directory; it does not change the licenses of Three.js, other libraries,
+existing portraits, music, or third-party sound recordings.
+
+Authored sources: scripts/model-source.mjs and scripts/props-source.mjs.
+No assets were extracted from Master of Command.

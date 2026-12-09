@@ -282,8 +282,9 @@ for(const [id,dx,dy]of [['panLeft',80,0],['panRight',-80,0],['panUp',0,80],['pan
 updateSoundControls();
 $('hideInspector').onclick=()=>{selected.clear();commanderSelected=false;updateUI();};
 buildTray();updateUI();resize();requestAnimationFrame(frame);
-const peerOffer=new URLSearchParams(location.hash.slice(1)).get('peer');if(peerOffer){$('onlineTransport').value='peer';$('peerOfferInput').value=peerOffer;showOnline();}
-const invite=new URL(location.href).searchParams.get('room');if(invite){$('roomCode').value=invite.toUpperCase();showOnline();}else openMuster();
+function openPeerInvitation(){const offer=new URLSearchParams(location.hash.slice(1)).get('peer');if(!offer)return false;$('onlineTransport').value='peer';$('peerOfferInput').value=offer;if(!$('online').open)showOnline();return true;}
+window.addEventListener('hashchange',openPeerInvitation);
+const invite=new URL(location.href).searchParams.get('room');if(openPeerInvitation()){}else if(invite){$('roomCode').value=invite.toUpperCase();$('onlineTransport').value='server';showOnline();}else openMuster();
 // Public, read-only diagnostics for browser QA.
 window.serendipity={camera:()=>({...field.view}),renderer:()=>field.diagnostics(),network:()=>({...net.stats}),audio:()=>({unlocked:sound.unlocked,muted:sound.muted,musicPlaying:sound.music?!sound.music.paused:false,samples:sound.samples?.diagnostics()??null}),snapshot:()=>({phase:battle.phase,paused:battle.paused,pace:battle.pace,time:battle.time,result:battle.result,selected:[...selected],corpses:battle.corpses?.length??0,commanders:commandersOf(battle).map(c=>({id:c.id,hp:c.hp,x:c.x,y:c.y,routed:c.routed})),units:battle.units.map(u=>({id:u.id,kind:u.kind,nation:u.nation,owner:u.owner,strength:strength(u),rounds:u.rounds,spent:u.spent,ammo:u.ammo,stock:u.stock,crew:u.crew?.manpower,combatMode:u.combatMode,skirmish:u.skirmish,running:u.running,grenades:u.grenades,abilityCooldown:u.abilityCooldown,team:u.team,hp:u.hp,morale:u.morale,x:u.x,y:u.y,routed:u.routed,angle:u.angle,formation:u.formation,columns:u.columns,frontage:u.frontage,lastShot:u.lastShot,lastMelee:u.lastMelee}))})};
 

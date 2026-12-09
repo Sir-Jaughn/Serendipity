@@ -1,0 +1,23 @@
+{
+  "browser": "158.0.4370.61",
+  "scenes": [
+    {
+      "name": "mounted",
+      "spent": 75,
+      "flashes": 75,
+      "figures": 100
+    },
+    {
+      "name": "contact",
+      "pairs": 25,
+      "corpses": 6
+    },
+    {
+      "name": "crew",
+      "survivors": 15,
+      "drawn": 15,
+      "corpses": 3
+    }
+  ],
+  "errors": []
+}

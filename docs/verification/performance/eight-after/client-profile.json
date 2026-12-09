@@ -1,0 +1,125 @@
+{
+  "durationMs": 120799.549,
+  "hotspots": [
+    {
+      "name": "(idle)",
+      "file": "",
+      "line": 0,
+      "selfMs": 102323.945
+    },
+    {
+      "name": "(program)",
+      "file": "",
+      "line": 0,
+      "selfMs": 4106.558
+    },
+    {
+      "name": "render",
+      "file": "/battlefield.mjs",
+      "line": 232,
+      "selfMs": 2947.824
+    },
+    {
+      "name": "drawMinimap",
+      "file": "/battlefield.mjs",
+      "line": 322,
+      "selfMs": 2314.414
+    },
+    {
+      "name": "heightOnMap",
+      "file": "/data.mjs",
+      "line": 49,
+      "selfMs": 648.5499999999998
+    },
+    {
+      "name": "updateMatrixWorld",
+      "file": "/vendor/three.mjs",
+      "line": 1,
+      "selfMs": 643.3470000000001
+    },
+    {
+      "name": "texSubImage2D",
+      "file": "",
+      "line": 0,
+      "selfMs": 548.888
+    },
+    {
+      "name": "draw",
+      "file": "/app.mjs",
+      "line": 162,
+      "selfMs": 490.606
+    },
+    {
+      "name": "(garbage collector)",
+      "file": "",
+      "line": 0,
+      "selfMs": 464.583
+    },
+    {
+      "name": "drawImage",
+      "file": "",
+      "line": 0,
+      "selfMs": 211.292
+    },
+    {
+      "name": "update",
+      "file": "/audio.mjs",
+      "line": 41,
+      "selfMs": 203.351
+    },
+    {
+      "name": "multiplyMatrices",
+      "file": "/vendor/three.mjs",
+      "line": 1,
+      "selfMs": 193.855
+    },
+    {
+      "name": "bm",
+      "file": "/vendor/three.mjs",
+      "line": 4225,
+      "selfMs": 176.62800000000001
+    },
+    {
+      "name": "setFromEuler",
+      "file": "/vendor/three.mjs",
+      "line": 1,
+      "selfMs": 174.77299999999997
+    },
+    {
+      "name": "updateUI",
+      "file": "/app.mjs",
+      "line": 133,
+      "selfMs": 173.983
+    },
+    {
+      "name": "createBiquadFilter",
+      "file": "",
+      "line": 0,
+      "selfMs": 173.976
+    },
+    {
+      "name": "soldierPose",
+      "file": "/infantry.mjs",
+      "line": 234,
+      "selfMs": 157.125
+    },
+    {
+      "name": "animationState",
+      "file": "/tactics.mjs",
+      "line": 35,
+      "selfMs": 115.328
+    },
+    {
+      "name": "set",
+      "file": "/crowd.mjs",
+      "line": 56,
+      "selfMs": 110.10199999999999
+    },
+    {
+      "name": "xc",
+      "file": "/vendor/three.mjs",
+      "line": 4225,
+      "selfMs": 108.21599999999998
+    }
+  ]
+}

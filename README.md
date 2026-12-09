@@ -1,10 +1,12 @@
 # Serendipity: Corps of War
 
-## Development overhaul — 0.10.0-dev
+## Individual soldier combat — 0.11.0
 
-This branch adds original skeletal GLB models, shared GPU crowd animation, an independent [model studio](dist/studio.html), reliable room lifecycle controls, state deltas, graphics presets, camera tracking and expanded battlefield dressing. It is a development build; the production deployment is unchanged. The version sections below preserve earlier feature history.
+This release adds persistent infantry and cavalry rosters, individual ammunition, wounds and named casualties, full three-rank volleys, moving frontline replacements, bayonet opponents, named artillery crews, fatigue and prolonged morale-driven engagements. Guns require two crew at their assigned station; walking replacements cannot fire an unready gun. Health in the inspector retains fractional injuries instead of rounding a casualty back to full health.
 
-Run `npm ci` then `npm start`, and open the server address printed in the terminal. The studio is at `/studio.html` on the same server. `PORT=4174` is the default used by the optional browser QA scripts. Multiplayer clients and servers must both use protocol 8.
+The existing original GLB models, GPU crowd animation, [model studio](dist/studio.html), multiplayer ownership and reconnect handling remain part of the game. The sections below preserve earlier feature history. Latest checks and limits: [release verification](docs/verification/release-0.11/README.md), [combat verification](docs/verification/combined/README.md) and [performance investigation](docs/verification/performance/README.md). Eight simultaneously rendered clients on the shared test machine remain below the performance target; this release does not claim that stress case is solved.
+
+Run `npm ci` then `npm start`, and open the server address printed in the terminal. The studio is at `/studio.html` on the same server. Multiplayer clients and servers must both use protocol 9; reload old tabs after deployment. `/health` identifies version 0.11.0, the protocol and the Render commit when available.
 
 Verification and limits: [test results](TEST_RESULTS.md), [performance measurements](PERFORMANCE_REPORT.md), [bug report](BUG_REPORT.md), [changelog](CHANGELOG.md), [development roadmap](DEVELOPMENT_ROADMAP.md), [asset licenses](ASSET_LICENSES.md).
 
@@ -13,7 +15,7 @@ Optional local recovery: set `ROOM_STATE_PATH` to a private writable path outsid
 
 A standalone 3D tactical battle prototype with solo skirmishes and **online battles with 1–4 players per side, including unequal teams**. Each player commands a separate corps: up to ten military units plus a commander. A full 4v4 match can contain 80 military units and eight commanders.
 
-The WebGL battlefield displays individual infantry, mounted cavalry, cannon batteries with crews, support wagons, standards, shadows and firing smoke. Troops form visible lines, columns, squares or open order. Figures represent regiment strength rather than independently simulated soldiers: a full infantry regiment displays 240 men, cavalry 100 horsemen, and a battery six guns. They disappear proportionally as HP falls. Combat, unit ownership and networking still run at regiment level.
+The WebGL battlefield displays individual infantry, mounted cavalry, cannon batteries with crews, support wagons, standards, shadows and firing smoke. Troops form lines, columns, squares or open order. A full infantry regiment has 240 identified soldiers, cavalry 100 riders, and a battery six guns with 18 crew. The default first three infantry ranks fire 180 muskets. Individual wounds, cartridges, reload deadlines, named impacts and replacement movements determine the surviving formation; regiments remain the command and ownership unit. Positions and GPU poses are reconstructed from compact authoritative records rather than streaming thousands of transforms.
 
 The HUD floats over the full field. Unit details appear only when selected; the minimap and camera controls remain accessible. Graphics use original generated GLB meshes and authored procedural scenery, with locally bundled Three.js. A WebGL 2 capable browser is required.
 

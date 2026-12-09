@@ -1,0 +1,186 @@
+{
+  "seconds": 300,
+  "clients": 9,
+  "cycles": 1,
+  "receivedBytes": 458324005,
+  "averageClientKBps": 165.77112449363426,
+  "pingSamples": 180,
+  "pingMedian": 8,
+  "pingP95": 19,
+  "eventLoopMeanMs": 29.053746932326458,
+  "eventLoopP95Ms": 48.300031,
+  "memory": [
+    {
+      "elapsed": 0.0020000000000095497,
+      "rss": 44650496,
+      "heapTotal": 12029952,
+      "heapUsed": 6359544,
+      "external": 2470938,
+      "arrayBuffers": 24811
+    },
+    {
+      "elapsed": 15.01600000000002,
+      "rss": 88657920,
+      "heapTotal": 46632960,
+      "heapUsed": 8796304,
+      "external": 4056762,
+      "arrayBuffers": 407403
+    },
+    {
+      "elapsed": 30.107000000000028,
+      "rss": 93257728,
+      "heapTotal": 47681536,
+      "heapUsed": 9432984,
+      "external": 4277282,
+      "arrayBuffers": 418443
+    },
+    {
+      "elapsed": 45.18299999999999,
+      "rss": 92393472,
+      "heapTotal": 48730112,
+      "heapUsed": 9316920,
+      "external": 4075909,
+      "arrayBuffers": 497278
+    },
+    {
+      "elapsed": 60.264999999999986,
+      "rss": 91459584,
+      "heapTotal": 48467968,
+      "heapUsed": 9650280,
+      "external": 4119266,
+      "arrayBuffers": 417483
+    },
+    {
+      "elapsed": 75.28200000000001,
+      "rss": 90992640,
+      "heapTotal": 49254400,
+      "heapUsed": 9525392,
+      "external": 3641501,
+      "arrayBuffers": 417003
+    },
+    {
+      "elapsed": 90.297,
+      "rss": 93020160,
+      "heapTotal": 50565120,
+      "heapUsed": 9582288,
+      "external": 6304660,
+      "arrayBuffers": 822457
+    },
+    {
+      "elapsed": 105.34800000000001,
+      "rss": 92758016,
+      "heapTotal": 45846528,
+      "heapUsed": 9533544,
+      "external": 3350723,
+      "arrayBuffers": 417003
+    },
+    {
+      "elapsed": 120.41900000000001,
+      "rss": 93589504,
+      "heapTotal": 49778688,
+      "heapUsed": 9588760,
+      "external": 3626018,
+      "arrayBuffers": 417003
+    },
+    {
+      "elapsed": 135.497,
+      "rss": 92753920,
+      "heapTotal": 50827264,
+      "heapUsed": 9593944,
+      "external": 3485987,
+      "arrayBuffers": 590967
+    },
+    {
+      "elapsed": 150.586,
+      "rss": 99459072,
+      "heapTotal": 46895104,
+      "heapUsed": 9643784,
+      "external": 4802549,
+      "arrayBuffers": 417003
+    },
+    {
+      "elapsed": 165.603,
+      "rss": 97951744,
+      "heapTotal": 48992256,
+      "heapUsed": 9687520,
+      "external": 4047941,
+      "arrayBuffers": 1340546
+    },
+    {
+      "elapsed": 180.61,
+      "rss": 99815424,
+      "heapTotal": 48730112,
+      "heapUsed": 9705832,
+      "external": 3377944,
+      "arrayBuffers": 417483
+    },
+    {
+      "elapsed": 195.66,
+      "rss": 91627520,
+      "heapTotal": 50040832,
+      "heapUsed": 9656688,
+      "external": 3738275,
+      "arrayBuffers": 417003
+    },
+    {
+      "elapsed": 210.76600000000002,
+      "rss": 90484736,
+      "heapTotal": 45584384,
+      "heapUsed": 9695776,
+      "external": 3004622,
+      "arrayBuffers": 417003
+    },
+    {
+      "elapsed": 225.84699999999998,
+      "rss": 92590080,
+      "heapTotal": 50302976,
+      "heapUsed": 9836296,
+      "external": 4397753,
+      "arrayBuffers": 417003
+    },
+    {
+      "elapsed": 240.95,
+      "rss": 93282304,
+      "heapTotal": 48730112,
+      "heapUsed": 9574552,
+      "external": 3611110,
+      "arrayBuffers": 862863
+    },
+    {
+      "elapsed": 255.999,
+      "rss": 90476544,
+      "heapTotal": 48992256,
+      "heapUsed": 9764792,
+      "external": 4149996,
+      "arrayBuffers": 772824
+    },
+    {
+      "elapsed": 271.014,
+      "rss": 94130176,
+      "heapTotal": 48467968,
+      "heapUsed": 9582640,
+      "external": 3233345,
+      "arrayBuffers": 417003
+    },
+    {
+      "elapsed": 286.076,
+      "rss": 93630464,
+      "heapTotal": 46895104,
+      "heapUsed": 9771672,
+      "external": 3237869,
+      "arrayBuffers": 417483
+    }
+  ],
+  "server": {
+    "sentBytes": 458324005,
+    "receivedBytes": 7006,
+    "fullSnapshots": 927,
+    "deltaSnapshots": 23292,
+    "backpressureSkips": 0,
+    "simulationSteps": 6003,
+    "simulationDebtSeconds": 0.03146039999999807,
+    "maximumSimulationDebtSeconds": 0.14112399999996988,
+    "droppedSimulationSeconds": 0
+  },
+  "errors": []
+}

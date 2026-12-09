@@ -1,0 +1,29 @@
+{
+  "clients": 8,
+  "browserClients": 1,
+  "socketClients": 7,
+  "regiments": 80,
+  "sampleSeconds": 40.0325732,
+  "simulatedSeconds": 39.99999999999969,
+  "achievedSimulationHz": 19.98372665187558,
+  "frames": {
+    "n": 1149,
+    "fps": 28.734194942381496,
+    "p95Ms": 34.900000000001455,
+    "powderShots": 14400,
+    "modelError": null,
+    "troops": 11557,
+    "drawCalls": 401,
+    "triangles": 2188266
+  },
+  "serverTickMeanMs": 6.484884750000042,
+  "serverTickP95Ms": 13.492899999997462,
+  "ticks": 800,
+  "nodeProcessCorePercent": 20.803059444602475,
+  "perClientKiBps": 112.57334279819663,
+  "spent": 14400,
+  "casualties": 500,
+  "reconstructedClients": 8,
+  "backpressureSkips": 0,
+  "errors": []
+}

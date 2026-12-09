@@ -1,6 +1,6 @@
 import {nationalPortrait} from './nations.mjs';
 export const TYPES={infantry:{label:'Infantry',capacity:5},cavalry:{label:'Cavalry',capacity:3},support:{label:'Artillery / Support',capacity:2}};
-export const FIELD=Object.freeze({width:480,height:320,deployment:80,protocol:8});
+export const FIELD=Object.freeze({width:480,height:320,deployment:80,protocol:9});
 export const insideField=p=>!!p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=FIELD.width&&p.y>=0&&p.y<=FIELD.height;
 export const deploymentBounds=team=>({minX:team?FIELD.width-FIELD.deployment:0,maxX:team?FIELD.width:FIELD.deployment,minY:0,maxY:FIELD.height});
 // Values transcribed from Corps_System_Expanded_Illustrated_Roster.pdf, pp. 3–9.
@@ -43,7 +43,7 @@ export function bridgeZ(){let z=FIELD.height/2;for(let i=0;i<6;i++)z=FIELD.heigh
 export function mapFeatures(id){return {river:id!=='hills',farms:id==='capital'?[{x:170,y:190,rx:16,ry:10},{x:300,y:210,rx:20,ry:12}]:[{x:125,y:155,rx:15,ry:12},{x:345,y:165,rx:18,ry:10}],forts:id==='capital'?[{x:214,y:138},{x:268,y:183}]:id==='hills'?[{x:270,y:170}]:[]};}
 export function terrainOnMap(x,y,id){const f=mapFeatures(id);if(f.river&&Math.abs(x-riverX(y))<4&&Math.abs(y-bridgeZ())>4)return 'water';if(f.forts.some(t=>Math.abs(x-t.x)<5&&Math.abs(y-t.y)<3))return 'fort';const patch=mapDefinition(id).terrains.find(t=>((x-t.x)/t.rx)**2+((y-t.y)/t.ry)**2<1)?.type;if(patch)return patch;if(Math.abs(y-(FIELD.height/2+5*Math.sin(x*.035)))<1.75)return 'road';if(f.farms.some(t=>Math.abs(x-t.x)<t.rx&&Math.abs(y-t.y)<t.ry))return 'farm';return 'grass';}
 export function establishment(kind){return kind==='commander'?20:CLASSES[kind].category==='infantry'?240:CLASSES[kind].category==='cavalry'?100:['field','heavy','howitzer'].includes(kind)?6:1;}
-export function strength(u){return Math.max(0,Math.ceil(establishment(u.kind)*u.hp/CLASSES[u.kind].hp));}
+export function strength(u){if(u.manpower!==undefined)return u.hp<=0?0:u.manpower;return Math.max(0,Math.ceil(establishment(u.kind)*u.hp/CLASSES[u.kind].hp));}
 
 const buildingCache=new Map();export function buildingsFor(id){if(buildingCache.has(id))return buildingCache.get(id);const result=mapDefinition(id).towns.flatMap(t=>Array.from({length:t.size*t.size},(_,i)=>{const col=i%t.size,row=Math.floor(i/t.size);return {x:t.x+(col-(t.size-1)/2)*7,y:t.y+(row-(t.size-1)/2)*7,rx:1.65,ry:1.9,height:2.8+(i%3)*.65,roof:i%2};}).filter((_,i)=>i%5!==2));buildingCache.set(id,result);return result;}
 export function heightOnMap(x,z,id){let h=.38*Math.sin(x*.055)*Math.cos(z*.067)+.24*Math.sin(x*.037+z*.049);for(const t of mapDefinition(id).terrains)if(t.type==='ridge')h+=(t.height??2)*Math.exp(-((x-t.x)**2/(t.rx*t.rx)+(z-t.y)**2/(t.ry*t.ry)));if(mapFeatures(id).river){const d=Math.abs(x-riverX(z));if(d<7){if(Math.abs(z-bridgeZ())<=4)h=Math.max(h,.14);else{const blend=Math.max(0,Math.min(1,(7-d)/3)),bed=d<4?-.32:.14;h=h*(1-blend)+bed*blend;}}}return h;}

@@ -1,0 +1,149 @@
+{
+  "seed": 12345,
+  "regiments": 2,
+  "initialSoldiersPerRegiment": 240,
+  "range": 20,
+  "commanders": false,
+  "results": [
+    {
+      "pace": "fast",
+      "simulatedSeconds": 586.8000000000649,
+      "result": "victory",
+      "volleys": 84,
+      "afterFiveMinutes": [
+        {
+          "survivors": 158,
+          "morale": 47.3647726181332,
+          "spent": 3703
+        },
+        {
+          "survivors": 159,
+          "morale": 44.78583382859586,
+          "spent": 3735
+        }
+      ],
+      "final": [
+        {
+          "survivors": 90,
+          "hp": 40.75,
+          "morale": 3.0082390127957437,
+          "spent": 6253,
+          "routed": false
+        },
+        {
+          "survivors": 93,
+          "hp": 40.25,
+          "morale": 0,
+          "spent": 6339,
+          "routed": true
+        }
+      ],
+      "runtimeMs": 129.4976
+    },
+    {
+      "pace": "standard",
+      "simulatedSeconds": 1481.3999999997482,
+      "result": "victory",
+      "volleys": 128,
+      "afterFiveMinutes": [
+        {
+          "survivors": 218,
+          "morale": 86.89942522922591,
+          "spent": 2340
+        },
+        {
+          "survivors": 197,
+          "morale": 74.29274559372922,
+          "spent": 2340
+        }
+      ],
+      "final": [
+        {
+          "survivors": 117,
+          "hp": 53.5,
+          "morale": 21.026329649580255,
+          "spent": 10285,
+          "routed": false
+        },
+        {
+          "survivors": 92,
+          "hp": 40.5,
+          "morale": 0,
+          "spent": 9606,
+          "routed": true
+        }
+      ],
+      "runtimeMs": 167.0828
+    },
+    {
+      "pace": "historical",
+      "simulatedSeconds": 3074.1999999982995,
+      "result": "defeat",
+      "volleys": 220,
+      "afterFiveMinutes": [
+        {
+          "survivors": 220,
+          "morale": 87.58182817438549,
+          "spent": 1980
+        },
+        {
+          "survivors": 223,
+          "morale": 90.9914555126973,
+          "spent": 1970
+        }
+      ],
+      "final": [
+        {
+          "survivors": 101,
+          "hp": 43,
+          "morale": 0,
+          "spent": 17076,
+          "routed": true
+        },
+        {
+          "survivors": 116,
+          "hp": 53,
+          "morale": 17.24993019400784,
+          "spent": 17448,
+          "routed": false
+        }
+      ],
+      "runtimeMs": 219.62529999999998
+    },
+    {
+      "pace": "grand",
+      "simulatedSeconds": 5213.200000001434,
+      "result": "defeat",
+      "volleys": 290,
+      "afterFiveMinutes": [
+        {
+          "survivors": 226,
+          "morale": 92.17503413479803,
+          "spent": 1620
+        },
+        {
+          "survivors": 229,
+          "morale": 93.78560594198278,
+          "spent": 1613
+        }
+      ],
+      "final": [
+        {
+          "survivors": 99,
+          "hp": 42.75,
+          "morale": 0,
+          "spent": 22127,
+          "routed": true
+        },
+        {
+          "survivors": 139,
+          "hp": 60.75,
+          "morale": 23.951108992677376,
+          "spent": 24408,
+          "routed": false
+        }
+      ],
+      "runtimeMs": 331.4959
+    }
+  ]
+}

@@ -37,31 +37,39 @@
     "crew_fire",
     "abandon"
   ],
+  "infantryClips": [
+    "kneel_fire",
+    "crouch_fire",
+    "crouch_aim",
+    "butt_strike",
+    "parry",
+    "bayonet_ready"
+  ],
   "models": [
     {
       "name": "infantry",
-      "bytes": 828584,
+      "bytes": 940552,
       "vertices": 2410,
       "triangles": 4544,
       "bones": 19
     },
     {
       "name": "infantry-low",
-      "bytes": 781220,
+      "bytes": 893192,
       "vertices": 1818,
       "triangles": 3360,
       "bones": 19
     },
     {
       "name": "mounted",
-      "bytes": 1414604,
+      "bytes": 1415920,
       "vertices": 3030,
       "triangles": 5708,
       "bones": 35
     },
     {
       "name": "mounted-low",
-      "bytes": 1358924,
+      "bytes": 1360236,
       "vertices": 2334,
       "triangles": 4316,
       "bones": 35

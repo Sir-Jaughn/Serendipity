@@ -105,7 +105,7 @@ $('helpButton').onclick=()=>{if(!net.inMatch)battle.paused=true;$('manual').show
 function openMuster(){if(net.inMatch){$('online').showModal();renderOnline();return;}if(!net.room)battle.paused=true;renderMuster();$('muster').showModal();musterOpen=true;}
 $('musterButton').onclick=openMuster;$('brand').onclick=e=>{e.preventDefault();openMuster();};
 $('closeMuster').onclick=()=>{$('muster').close();musterOpen=false;updateUI();};
-$('deployButton').onclick=()=>{if(!army.some(k=>!isWagon({kind:k})))return;if(net.room){net.send({type:'configure',team:net.player.team,nation:$('nationSelect').value,blocks,army});$('muster').close();musterOpen=false;$('online').showModal();return;}enemyKey=$('enemyPreset').value;battle=createBattle(army,PRESETS[enemyKey].army,Date.now()>>>0,$('scenarioSelect').value,[$('nationSelect').value,$('enemyNation').value]);soloGM=$('sandboxGM').checked;selected.clear();commanderSelected=false;clearOrder();$('muster').close();musterOpen=false;field.reset(0);buildTray();updateUI();};
+$('deployButton').onclick=()=>{if(!army.some(k=>!isWagon({kind:k})))return;if(net.room){net.send({type:'configure',team:net.player.team,nation:$('nationSelect').value,blocks,army});$('muster').close();musterOpen=false;$('online').showModal();return;}enemyKey=$('enemyPreset').value;battle=createBattle(army,PRESETS[enemyKey].army,Date.now()>>>0,$('scenarioSelect').value,[$('nationSelect').value,$('enemyNation').value]);Object.assign(battle,paceOptions('solo'));soloGM=$('sandboxGM').checked;selected.clear();commanderSelected=false;clearOrder();$('muster').close();musterOpen=false;field.reset(0);buildTray();updateUI();};
 document.addEventListener('keydown',e=>{
  if(e.repeat||['SELECT','INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;
  if(document.querySelector('dialog[open]'))return;
@@ -160,7 +160,17 @@ function updateUI(){
  if(!battle.result)delete $('resultPanel').dataset.result;
 }
 function draw(now){field.render(battle,{selected,myTeam:myTeam(),owner:net.inMatch?net.id:null,commanderSelected,spectator:isGM(),pointer,orderMode,drag,shapeDrag,now,paused:battle.phase!=='battle'||(!net.inMatch&&battle.paused)});}
-let lastPing=0;function frame(now){if(net.connected&&now-lastPing>5000){lastPing=now;net.send({type:'ping',sent:Date.now()});}const dt=Math.min(.05,(now-(lastFrame||now))/1000);lastFrame=now;if(!net.inMatch&&!$('muster').open&&!$('manual').open&&!$('online').open)stepBattle(battle,dt);draw(now);sound.update(battle,field.view,battle.phase!=='battle'||(!net.inMatch&&battle.paused));if(now-lastUI>250){updateUI();lastUI=now;}requestAnimationFrame(frame);}
+let lastPing=0,lastDraw=0;
+function frame(now){
+ if(net.connected&&now-lastPing>5000){lastPing=now;net.send({type:'ping',sent:Date.now()});}
+ const dt=Math.min(.05,(now-(lastFrame||now))/1000);lastFrame=now;
+ if(!net.inMatch&&!$('muster').open&&!$('manual').open&&!$('online').open)stepBattle(battle,dt);
+ const renderInterval=field.quality==='low'?1000/30:0;
+ if(now-lastDraw>=renderInterval){draw(now);lastDraw=now;}
+ sound.update(battle,{x:field.camera.position.x,z:field.camera.position.z,elevation:Math.sin(field.view.pitch)*field.view.distance,yaw:field.view.yaw},battle.phase!=='battle'||(!net.inMatch&&battle.paused));
+ if(now-lastUI>250){updateUI();lastUI=now;}
+ requestAnimationFrame(frame);
+}
 
 let roomPhase=null,wasOnline=false;
 const esc=text=>String(text).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -181,7 +191,9 @@ function handleNetwork(){
  roomPhase=room.phase;renderOnline();
 }
 function renderOnline(){
- if($('onlineScenario')){$('onlineScenario').disabled=!!net.room&&(net.room.host!==net.id||net.room.phase!=='lobby');$('onlineGM').disabled=$('onlineScenario').disabled;if(net.room){$('onlineScenario').value=net.room.mapId;$('onlineGM').checked=net.room.gmEnabled;}}
+ if($('onlineScenario')){$('onlineScenario').disabled=!!net.room&&(net.room.host!==net.id||net.room.phase!=='lobby');$('onlineGM').disabled=$('onlineScenario').disabled;if(net.room){$('onlineScenario').value=net.room.mapId;$('onlinePace').value=net.room.pace??'historical';$('onlineTuning').hidden=net.room.pace!=='custom';
+ for(const key of ['onlinePace','onlineReload','onlineAttrition'])$(key).disabled=$('onlineScenario').disabled;
+ if(net.room.customPace){$('onlineReload').value=net.room.customPace.reload;$('onlineAttrition').value=net.room.customPace.attrition/.016;}$('onlineGM').checked=net.room.gmEnabled;}}
  $('onlineConnect').classList.toggle('hidden',!!net.room);$('onlineLobby').classList.toggle('hidden',!net.room);
  $('resumeRoom').classList.toggle('hidden',!net.saved()||!!net.room);
  $('onlineButton').textContent=net.room?'Room '+net.room.code:'Online · up to 4v4';
@@ -232,7 +244,13 @@ function updateSoundControls(){
 $('soundToggle').onclick=async()=>{if(!sound.unlocked)await sound.unlock();else sound.setMuted(!sound.muted);updateSoundControls();};
 $('musicVolume').oninput=e=>{sound.setMusic(Number(e.target.value));};
 $('effectsVolume').oninput=e=>{sound.setEffects(Number(e.target.value));};
-$('muzzleFlashes').onchange=e=>field.flashes=e.target.checked;
+for(const id of ['musketVolume','artilleryVolume','ambientVolume'])$(id).oninput=e=>sound[id]=Number(e.target.value);
+$('bodyLimit').onchange=e=>field.bodyLimit=Number(e.target.value);
+function paceOptions(prefix){
+ const pace=$(prefix+'Pace').value;
+ return {pace,customPace:pace==='custom'?{reload:clamp(Number($(prefix+'Reload').value)||28,6,60),attrition:.016*clamp(Number($(prefix+'Attrition').value)||1,.25,6)}:null};
+}
+$('soloPace').onchange=()=>$('soloTuning').hidden=$('soloPace').value!=='custom';
 sound.music?.addEventListener('error',updateSoundControls);
 sound.music?.addEventListener('playing',updateSoundControls);
 for(const [id,dx,dy]of [['panLeft',80,0],['panRight',-80,0],['panUp',0,80],['panDown',0,-80]])$(id).onclick=()=>field.pan(dx,dy);
@@ -241,11 +259,11 @@ $('hideInspector').onclick=()=>{selected.clear();commanderSelected=false;updateU
 buildTray();updateUI();resize();requestAnimationFrame(frame);
 const invite=new URL(location.href).searchParams.get('room');if(invite){$('roomCode').value=invite.toUpperCase();showOnline();}else openMuster();
 // Public, read-only diagnostics for browser QA.
-window.serendipity={camera:()=>({...field.view}),renderer:()=>field.diagnostics(),network:()=>({...net.stats}),audio:()=>({unlocked:sound.unlocked,muted:sound.muted,musicPlaying:sound.music?!sound.music.paused:false,samples:sound.samples?.diagnostics()??null}),snapshot:()=>({phase:battle.phase,time:battle.time,result:battle.result,selected:[...selected],corpses:battle.corpses?.length??0,commanders:commandersOf(battle).map(c=>({id:c.id,hp:c.hp,x:c.x,y:c.y,routed:c.routed})),units:battle.units.map(u=>({id:u.id,kind:u.kind,nation:u.nation,ammo:u.ammo,stock:u.stock,combatMode:u.combatMode,skirmish:u.skirmish,running:u.running,grenades:u.grenades,abilityCooldown:u.abilityCooldown,team:u.team,hp:u.hp,morale:u.morale,x:u.x,y:u.y,routed:u.routed,angle:u.angle,formation:u.formation,columns:u.columns,frontage:u.frontage,lastShot:u.lastShot,lastMelee:u.lastMelee}))})};
+window.serendipity={camera:()=>({...field.view}),renderer:()=>field.diagnostics(),network:()=>({...net.stats}),audio:()=>({unlocked:sound.unlocked,muted:sound.muted,musicPlaying:sound.music?!sound.music.paused:false,samples:sound.samples?.diagnostics()??null}),snapshot:()=>({phase:battle.phase,paused:battle.paused,pace:battle.pace,time:battle.time,result:battle.result,selected:[...selected],corpses:battle.corpses?.length??0,commanders:commandersOf(battle).map(c=>({id:c.id,hp:c.hp,x:c.x,y:c.y,routed:c.routed})),units:battle.units.map(u=>({id:u.id,kind:u.kind,nation:u.nation,owner:u.owner,strength:strength(u),rounds:u.rounds,spent:u.spent,ammo:u.ammo,stock:u.stock,crew:u.crew?.manpower,combatMode:u.combatMode,skirmish:u.skirmish,running:u.running,grenades:u.grenades,abilityCooldown:u.abilityCooldown,team:u.team,hp:u.hp,morale:u.morale,x:u.x,y:u.y,routed:u.routed,angle:u.angle,formation:u.formation,columns:u.columns,frontage:u.frontage,lastShot:u.lastShot,lastMelee:u.lastMelee}))})};
 
 for(const id of ['scenarioSelect','onlineScenario'])$(id).innerHTML=Object.entries(MAPS).map(([key,m])=>`<option value="${key}">${m.name}</option>`).join('');
 $('scenarioSelect').onchange=()=>text($('scenarioDescription'),mapDefinition($('scenarioSelect').value).description);
-const scenarioChange=()=>net.send({type:'scenario',mapId:$('onlineScenario').value,gmEnabled:$('onlineGM').checked});$('onlineScenario').onchange=scenarioChange;$('onlineGM').onchange=scenarioChange;
+const scenarioChange=()=>net.send({type:'scenario',mapId:$('onlineScenario').value,gmEnabled:$('onlineGM').checked,...paceOptions('online')});for(const id of ['onlinePace','onlineReload','onlineAttrition'])$(id).onchange=scenarioChange;$('onlineScenario').onchange=scenarioChange;$('onlineGM').onchange=scenarioChange;
 $('gmKind').innerHTML=Object.entries(CLASSES).filter(([k])=>k!=='commander').map(([k,s])=>`<option value="${k}">${s.name}</option>`).join('');
 $('gmButton').onclick=()=>{const side=Number($('gmSide').value);$('gmOwner').innerHTML='<option value="">Game Master</option>'+(net.room?.players??[]).filter(p=>p.team===side&&p.connected).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');$('gmPanel').showModal();};
 $('gmSide').onchange=()=>{const side=Number($('gmSide').value);$('gmOwner').innerHTML='<option value="">Game Master</option>'+(net.room?.players??[]).filter(p=>p.team===side&&p.connected).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');};

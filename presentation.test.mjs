@@ -7,6 +7,7 @@ import {BattleAudio,spatialMix} from './dist/audio.mjs';
 import {createBattle,stepBattle,issue} from './dist/engine.mjs';
 import {FIELD,CLASSES,insideField,deploymentBounds} from './dist/data.mjs';
 import {groundHeight} from './dist/fieldmath.mjs';
+import {injure} from './dist/infantry.mjs';
 import {byteRange,startServer} from './server.mjs';
 
 test('Repeated HUD refreshes retain selected-unit buttons and portrait nodes',()=>{
@@ -17,6 +18,14 @@ test('Repeated HUD refreshes retain selected-unit buttons and portrait nodes',()
  const old=u.fireAtWill;button.click();assert.equal(u.fireAtWill,!old,'handler must resolve the latest server snapshot');
 });
 test('Unchanged deployment and result HTML is never reconstructed',()=>{const {document}=parseHTML('<div id="x"></div>'),el=document.getElementById('x');assert.equal(stableHTML(el,'result','<button>Rematch</button>'),true);const button=el.firstElementChild;for(let i=0;i<100;i++)assert.equal(stableHTML(el,'result','<button>Rematch</button>'),false);assert.equal(el.firstElementChild,button);});
+test('inspector shows fractional casualty health and waits for gun crews',()=>{
+ const {document}=parseHTML('<div id="panel"></div>'),el=document.getElementById('panel'),hud=new UnitPanel(el),b=createBattle(['line','field'],['line']);
+ injure(b.units[0],[[0,2]],0);hud.update([b.units[0]],{battle:b});
+ assert.equal(el.querySelector('[data-value="health"]').textContent,'119.5 / 120');assert.match(el.querySelector('[data-strength]').textContent,/239 \/ 240/);
+ const gun=b.units[1];gun.deploy=99;gun.reload=0;gun.crew={manpower:18,hp:9,crewAssignment:6,reforms:Array.from({length:18},(_,id)=>[id,-3,0,0,3])};
+ hud.update([gun],{battle:b});assert.match(el.querySelector('[data-strength]').textContent,/0 ready/);assert.match(el.querySelector('[data-status]').textContent,/Crews reforming/);
+ assert.equal(el.querySelector('[data-reload]').textContent,'Waiting for crew');b.time=3;hud.update([gun],{battle:b});assert.match(el.querySelector('[data-strength]').textContent,/6 ready/);
+});
 test('An undefined routing flag never alternates a living card between gray and normal',()=>{const {document}=parseHTML('<button class="unit-card"><span class="card-hp"><i></i></span></button>'),card=document.querySelector('button'),unit={kind:'line',hp:120};for(let i=0;i<100;i++){refreshUnitCard(card,unit,false);assert.equal(card.classList.contains('routed'),false);assert.equal(card.classList.contains('dead'),false);}unit.routed=true;refreshUnitCard(card,unit,true);assert.equal(card.classList.contains('routed'),true);refreshUnitCard(card,unit,true);assert.equal(card.classList.contains('routed'),true);});
 test('One shot produces one smoke/sound event across frames and network snapshots',()=>{const tracker=new EffectTracker(),b={time:5,generation:1,effects:[{id:1,type:'cannon',x:2,y:3,ttl:.45}]};assert.equal(tracker.consume(b).length,1);for(let i=0;i<10;i++)assert.equal(tracker.consume({...b,time:5+i*.02,effects:[{...b.effects[0],ttl:.45-i*.02}]}).length,0);assert.equal(tracker.consume({...b,time:0,generation:2}).length,1);});
 test('Expanded map bounds, ridges and ranged unit balance are consistent',()=>{assert.equal(FIELD.width*FIELD.height,153600);assert.equal(insideField({x:150,y:90}),true);assert.equal(insideField({x:481,y:90}),false);assert.ok(deploymentBounds(1).minX>100);assert.equal(CLASSES.light.range,40);assert.ok(CLASSES.light.range>CLASSES.line.range);assert.equal(CLASSES.field.range,140);assert.equal(CLASSES.heavy.range,190);assert.ok(groundHeight(160,100)>3);});

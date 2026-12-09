@@ -1,0 +1,610 @@
+{
+  "clients": 8,
+  "renderedClients": 8,
+  "browserProcesses": 1,
+  "seconds": 120.6152991,
+  "simulatedSeconds": 102.90000000000649,
+  "simulationHz": 17.062512097190496,
+  "oneWayDelayMs": [
+    60,
+    120
+  ],
+  "orderedDelivery": true,
+  "resyncRequests": 0,
+  "forcedReconnect": true,
+  "charged": true,
+  "regiments": 80,
+  "synchronizedClients": 8,
+  "perClientKiBps": 86.87868384600309,
+  "serverMeanTickMs": 38.44586326530612,
+  "serverP95TickMs": 119.3015000000014,
+  "simulationDebtSeconds": 9.749999999999996,
+  "maximumSimulationDebtSeconds": 10,
+  "droppedSimulationSeconds": 5.8822588999999095,
+  "nodeCorePercent": 15.701159091185307,
+  "backpressureSkips": 0,
+  "eventLoopP95Ms": 481.820671,
+  "clockStart": {
+    "sentBytes": 44565564,
+    "receivedBytes": 6708,
+    "fullSnapshots": 268,
+    "deltaSnapshots": 2304,
+    "backpressureSkips": 0,
+    "simulationSteps": 2204,
+    "simulationDebtSeconds": 0.04584580000008999,
+    "maximumSimulationDebtSeconds": 10,
+    "droppedSimulationSeconds": 4.019855399999855
+  },
+  "clockAtPause": {
+    "sentBytes": 130408700,
+    "receivedBytes": 13509,
+    "fullSnapshots": 572,
+    "deltaSnapshots": 5491,
+    "backpressureSkips": 0,
+    "simulationSteps": 4262,
+    "simulationDebtSeconds": 9.749999999999996,
+    "maximumSimulationDebtSeconds": 10,
+    "droppedSimulationSeconds": 9.902114299999765
+  },
+  "clientCpu": {
+    "durationMs": 130153.662,
+    "hotspots": [
+      {
+        "name": "(idle)",
+        "file": "",
+        "line": 0,
+        "selfMs": 110776.086
+      },
+      {
+        "name": "(program)",
+        "file": "",
+        "line": 0,
+        "selfMs": 5300.698
+      },
+      {
+        "name": "render",
+        "file": "/battlefield.mjs",
+        "line": 232,
+        "selfMs": 2480.161
+      },
+      {
+        "name": "drawMinimap",
+        "file": "/battlefield.mjs",
+        "line": 322,
+        "selfMs": 2347.735
+      },
+      {
+        "name": "updateMatrixWorld",
+        "file": "/vendor/three.mjs",
+        "line": 1,
+        "selfMs": 892.725
+      },
+      {
+        "name": "heightOnMap",
+        "file": "/data.mjs",
+        "line": 49,
+        "selfMs": 719.595
+      },
+      {
+        "name": "draw",
+        "file": "/app.mjs",
+        "line": 162,
+        "selfMs": 531.965
+      },
+      {
+        "name": "(garbage collector)",
+        "file": "",
+        "line": 0,
+        "selfMs": 447.156
+      },
+      {
+        "name": "setFromEuler",
+        "file": "/vendor/three.mjs",
+        "line": 1,
+        "selfMs": 281.53799999999995
+      },
+      {
+        "name": "soldierPose",
+        "file": "/infantry.mjs",
+        "line": 234,
+        "selfMs": 265.614
+      },
+      {
+        "name": "updateUI",
+        "file": "/app.mjs",
+        "line": 133,
+        "selfMs": 237.058
+      },
+      {
+        "name": "multiplyMatrices",
+        "file": "/vendor/three.mjs",
+        "line": 1,
+        "selfMs": 207.247
+      },
+      {
+        "name": "update",
+        "file": "/audio.mjs",
+        "line": 41,
+        "selfMs": 191.976
+      },
+      {
+        "name": "requestAnimationFrame",
+        "file": "",
+        "line": 0,
+        "selfMs": 184.029
+      },
+      {
+        "name": "drawArrays",
+        "file": "",
+        "line": 0,
+        "selfMs": 163.436
+      },
+      {
+        "name": "shortestAngle",
+        "file": "/fieldmath.mjs",
+        "line": 23,
+        "selfMs": 150.422
+      },
+      {
+        "name": "a",
+        "file": "/vendor/three.mjs",
+        "line": 4077,
+        "selfMs": 126.607
+      },
+      {
+        "name": "location",
+        "file": "/infantry.mjs",
+        "line": 75,
+        "selfMs": 122.80000000000001
+      },
+      {
+        "name": "bm",
+        "file": "/vendor/three.mjs",
+        "line": 4225,
+        "selfMs": 113.13
+      },
+      {
+        "name": "fa",
+        "file": "/vendor/three.mjs",
+        "line": 4225,
+        "selfMs": 109.648
+      }
+    ]
+  },
+  "memory": [
+    {
+      "seconds": 0.0003078999999997904,
+      "heapMB": 54.72361755371094,
+      "rssMB": 139.66015625
+    },
+    {
+      "seconds": 20.75759839999999,
+      "heapMB": 54.15271759033203,
+      "rssMB": 146.98046875
+    },
+    {
+      "seconds": 41.0036533,
+      "heapMB": 69.52516174316406,
+      "rssMB": 164.41796875
+    },
+    {
+      "seconds": 61.55959609999999,
+      "heapMB": 85.34304809570312,
+      "rssMB": 181.99609375
+    },
+    {
+      "seconds": 82.0574367,
+      "heapMB": 89.64804077148438,
+      "rssMB": 213.703125
+    },
+    {
+      "seconds": 103.0931221,
+      "heapMB": 46.52031707763672,
+      "rssMB": 112.69921875
+    }
+  ],
+  "frames": [
+    {
+      "count": 1729,
+      "fps": 14.26743056695914,
+      "p95Ms": 76.60000000000582,
+      "renderer": {
+        "assetSets": 4,
+        "geometryVariants": 38,
+        "animationControllers": 0,
+        "technique": "GLB skeletal animation baked into shared GPU bone atlases",
+        "skinnedRegiments": 88,
+        "culledRegiments": 80,
+        "graphics": {
+          "detail": 0,
+          "texture": 1024,
+          "animation": 30,
+          "shadow": 0,
+          "vegetation": 0.25,
+          "particles": 50,
+          "resolution": 0.65,
+          "aa": false,
+          "distance": 350,
+          "atmosphere": true,
+          "post": false,
+          "dof": false,
+          "adaptive": false
+        },
+        "adaptiveScale": 1,
+        "pooledParticles": 34,
+        "activeParticles": 24,
+        "powderShots": 32003,
+        "modelError": null,
+        "geometries": 230,
+        "textures": 59,
+        "renderer": "WebGL 3D",
+        "contextLost": false,
+        "renderedFrames": 3614,
+        "fps": 14.212559279038622,
+        "frameMs": 70.36030459868329,
+        "regiments": 88,
+        "troops": 1597,
+        "drawCalls": 45,
+        "triangles": 767936,
+        "zoom": 38
+      },
+      "network": {
+        "receivedBytes": 16761083,
+        "sentBytes": 1692,
+        "latency": 352
+      }
+    },
+    {
+      "count": 1736,
+      "fps": 14.33684652141525,
+      "p95Ms": 76.5,
+      "renderer": {
+        "assetSets": 4,
+        "geometryVariants": 40,
+        "animationControllers": 0,
+        "technique": "GLB skeletal animation baked into shared GPU bone atlases",
+        "skinnedRegiments": 88,
+        "culledRegiments": 80,
+        "graphics": {
+          "detail": 0,
+          "texture": 1024,
+          "animation": 30,
+          "shadow": 0,
+          "vegetation": 0.25,
+          "particles": 50,
+          "resolution": 0.65,
+          "aa": false,
+          "distance": 350,
+          "atmosphere": true,
+          "post": false,
+          "dof": false,
+          "adaptive": false
+        },
+        "adaptiveScale": 1,
+        "pooledParticles": 58,
+        "activeParticles": 0,
+        "powderShots": 32003,
+        "modelError": null,
+        "geometries": 248,
+        "textures": 56,
+        "renderer": "WebGL 3D",
+        "contextLost": false,
+        "renderedFrames": 3557,
+        "fps": 14.081526667042416,
+        "frameMs": 71.01502725130534,
+        "regiments": 88,
+        "troops": 1597,
+        "drawCalls": 44,
+        "triangles": 775556,
+        "zoom": 38
+      },
+      "network": {
+        "receivedBytes": 16975344,
+        "sentBytes": 1692,
+        "latency": 364
+      }
+    },
+    {
+      "count": 1739,
+      "fps": 14.3575077215981,
+      "p95Ms": 76.5,
+      "renderer": {
+        "assetSets": 4,
+        "geometryVariants": 39,
+        "animationControllers": 0,
+        "technique": "GLB skeletal animation baked into shared GPU bone atlases",
+        "skinnedRegiments": 88,
+        "culledRegiments": 64,
+        "graphics": {
+          "detail": 0,
+          "texture": 1024,
+          "animation": 30,
+          "shadow": 0,
+          "vegetation": 0.25,
+          "particles": 50,
+          "resolution": 0.65,
+          "aa": false,
+          "distance": 350,
+          "atmosphere": true,
+          "post": false,
+          "dof": false,
+          "adaptive": false
+        },
+        "adaptiveScale": 1,
+        "pooledParticles": 53,
+        "activeParticles": 5,
+        "powderShots": 32003,
+        "modelError": null,
+        "geometries": 245,
+        "textures": 69,
+        "renderer": "WebGL 3D",
+        "contextLost": false,
+        "renderedFrames": 3557,
+        "fps": 14.061208066295114,
+        "frameMs": 71.11764474896094,
+        "regiments": 88,
+        "troops": 3702,
+        "drawCalls": 102,
+        "triangles": 1167098,
+        "zoom": 38
+      },
+      "network": {
+        "receivedBytes": 16974329,
+        "sentBytes": 1692,
+        "latency": 259
+      }
+    },
+    {
+      "count": 1737,
+      "fps": 14.337692696278637,
+      "p95Ms": 76.60000000000582,
+      "renderer": {
+        "assetSets": 4,
+        "geometryVariants": 40,
+        "animationControllers": 0,
+        "technique": "GLB skeletal animation baked into shared GPU bone atlases",
+        "skinnedRegiments": 88,
+        "culledRegiments": 64,
+        "graphics": {
+          "detail": 0,
+          "texture": 1024,
+          "animation": 30,
+          "shadow": 0,
+          "vegetation": 0.25,
+          "particles": 50,
+          "resolution": 0.65,
+          "aa": false,
+          "distance": 350,
+          "atmosphere": true,
+          "post": false,
+          "dof": false,
+          "adaptive": false
+        },
+        "adaptiveScale": 1,
+        "pooledParticles": 54,
+        "activeParticles": 4,
+        "powderShots": 32003,
+        "modelError": null,
+        "geometries": 266,
+        "textures": 69,
+        "renderer": "WebGL 3D",
+        "contextLost": false,
+        "renderedFrames": 3542,
+        "fps": 14.23846307711725,
+        "frameMs": 70.23229927161928,
+        "regiments": 88,
+        "troops": 3702,
+        "drawCalls": 103,
+        "triangles": 1173008,
+        "zoom": 38
+      },
+      "network": {
+        "receivedBytes": 17094797,
+        "sentBytes": 1692,
+        "latency": 955
+      }
+    },
+    {
+      "count": 1739,
+      "fps": 14.3484689465798,
+      "p95Ms": 76.69999999998254,
+      "renderer": {
+        "assetSets": 4,
+        "geometryVariants": 39,
+        "animationControllers": 0,
+        "technique": "GLB skeletal animation baked into shared GPU bone atlases",
+        "skinnedRegiments": 88,
+        "culledRegiments": 64,
+        "graphics": {
+          "detail": 0,
+          "texture": 1024,
+          "animation": 30,
+          "shadow": 0,
+          "vegetation": 0.25,
+          "particles": 50,
+          "resolution": 0.65,
+          "aa": false,
+          "distance": 350,
+          "atmosphere": true,
+          "post": false,
+          "dof": false,
+          "adaptive": false
+        },
+        "adaptiveScale": 1,
+        "pooledParticles": 53,
+        "activeParticles": 5,
+        "powderShots": 32003,
+        "modelError": null,
+        "geometries": 244,
+        "textures": 66,
+        "renderer": "WebGL 3D",
+        "contextLost": false,
+        "renderedFrames": 3530,
+        "fps": 14.071883823328278,
+        "frameMs": 71.06369072932556,
+        "regiments": 88,
+        "troops": 3695,
+        "drawCalls": 100,
+        "triangles": 1173190,
+        "zoom": 38
+      },
+      "network": {
+        "receivedBytes": 17405216,
+        "sentBytes": 1692,
+        "latency": 974
+      }
+    },
+    {
+      "count": 1737,
+      "fps": 14.33934975135221,
+      "p95Ms": 76.70000000001164,
+      "renderer": {
+        "assetSets": 4,
+        "geometryVariants": 40,
+        "animationControllers": 0,
+        "technique": "GLB skeletal animation baked into shared GPU bone atlases",
+        "skinnedRegiments": 88,
+        "culledRegiments": 62,
+        "graphics": {
+          "detail": 0,
+          "texture": 1024,
+          "animation": 30,
+          "shadow": 0,
+          "vegetation": 0.25,
+          "particles": 50,
+          "resolution": 0.65,
+          "aa": false,
+          "distance": 350,
+          "atmosphere": true,
+          "post": false,
+          "dof": false,
+          "adaptive": false
+        },
+        "adaptiveScale": 1,
+        "pooledParticles": 54,
+        "activeParticles": 4,
+        "powderShots": 32003,
+        "modelError": null,
+        "geometries": 262,
+        "textures": 63,
+        "renderer": "WebGL 3D",
+        "contextLost": false,
+        "renderedFrames": 3469,
+        "fps": 13.949567144012429,
+        "frameMs": 71.686812191103,
+        "regiments": 88,
+        "troops": 4160,
+        "drawCalls": 107,
+        "triangles": 1236892,
+        "zoom": 38
+      },
+      "network": {
+        "receivedBytes": 17404464,
+        "sentBytes": 1692,
+        "latency": 871
+      }
+    },
+    {
+      "count": 1739,
+      "fps": 14.348457107684386,
+      "p95Ms": 76.69999999999709,
+      "renderer": {
+        "assetSets": 4,
+        "geometryVariants": 39,
+        "animationControllers": 0,
+        "technique": "GLB skeletal animation baked into shared GPU bone atlases",
+        "skinnedRegiments": 88,
+        "culledRegiments": 67,
+        "graphics": {
+          "detail": 0,
+          "texture": 1024,
+          "animation": 30,
+          "shadow": 0,
+          "vegetation": 0.25,
+          "particles": 50,
+          "resolution": 0.65,
+          "aa": false,
+          "distance": 350,
+          "atmosphere": true,
+          "post": false,
+          "dof": false,
+          "adaptive": false
+        },
+        "adaptiveScale": 1,
+        "pooledParticles": 58,
+        "activeParticles": 0,
+        "powderShots": 32003,
+        "modelError": null,
+        "geometries": 245,
+        "textures": 68,
+        "renderer": "WebGL 3D",
+        "contextLost": false,
+        "renderedFrames": 3443,
+        "fps": 14.003923115992976,
+        "frameMs": 71.40856113798316,
+        "regiments": 88,
+        "troops": 3315,
+        "drawCalls": 87,
+        "triangles": 1106816,
+        "zoom": 38
+      },
+      "network": {
+        "receivedBytes": 17619513,
+        "sentBytes": 1692,
+        "latency": 208
+      }
+    },
+    {
+      "count": 1738,
+      "fps": 14.350080874017353,
+      "p95Ms": 76.60000000000582,
+      "renderer": {
+        "assetSets": 4,
+        "geometryVariants": 40,
+        "animationControllers": 0,
+        "technique": "GLB skeletal animation baked into shared GPU bone atlases",
+        "skinnedRegiments": 88,
+        "culledRegiments": 69,
+        "graphics": {
+          "detail": 0,
+          "texture": 1024,
+          "animation": 30,
+          "shadow": 0,
+          "vegetation": 0.25,
+          "particles": 50,
+          "resolution": 0.65,
+          "aa": false,
+          "distance": 350,
+          "atmosphere": true,
+          "post": false,
+          "dof": false,
+          "adaptive": false
+        },
+        "adaptiveScale": 1,
+        "pooledParticles": 51,
+        "activeParticles": 0,
+        "powderShots": 32003,
+        "modelError": null,
+        "geometries": 262,
+        "textures": 66,
+        "renderer": "WebGL 3D",
+        "contextLost": false,
+        "renderedFrames": 3345,
+        "fps": 14.005881893209622,
+        "frameMs": 71.39857437215883,
+        "regiments": 88,
+        "troops": 3308,
+        "drawCalls": 77,
+        "triangles": 1056052,
+        "zoom": 38
+      },
+      "network": {
+        "receivedBytes": 17611022,
+        "sentBytes": 1692,
+        "latency": 332
+      }
+    }
+  ],
+  "deliveredMessages": 7867,
+  "errors": []
+}

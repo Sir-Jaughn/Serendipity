@@ -1,4 +1,4 @@
-import {CLASSES,FIELD} from './data.mjs';
+import {CLASSES,FIELD,strength} from './data.mjs';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 export function fireArc(u){return u.formation==='square'?Math.PI*2:CLASSES[u.kind].category==='cavalry'?Math.PI*2:['field','heavy'].includes(u.kind)?Math.PI/3:u.kind==='howitzer'?Math.PI*.75:u.kind==='light'?Math.PI*.72:Math.PI*.5;}
@@ -9,7 +9,29 @@ export function formationFromDrag(a,b,kind='line'){
  return {point:{x:clamp((a.x+b.x)/2,2,FIELD.width-2),y:clamp((a.y+b.y)/2,2,FIELD.height-2)},angle:Math.atan2(b.y-a.y,b.x-a.x)-Math.PI/2,columns:clamp(Math.round(length/spacing),3,max),shape:'line',spacing:1};
 }
 export function validShape(v){return !!v&&Number.isFinite(v.angle)&&Number.isInteger(v.columns)&&v.columns>=3&&v.columns<=240&&['line','column','open','square','wedge','crescent','custom'].includes(v.shape)&&(v.shape!=='custom'||Array.isArray(v.points)&&v.points.length>=2&&v.points.length<=32&&v.points.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.z)&&Math.abs(p.x)<=75&&Math.abs(p.z)<=75))&&Number.isFinite(v.spacing)&&v.spacing>=.75&&v.spacing<=2;}
-export function formationFootprint(u){const s=CLASSES[u.kind],n=s.category==='infantry'?240:s.category==='cavalry'?(u.kind==='commander'?20:100):6,cols=u.columns??(s.category==='cavalry'?25:Math.round(60*(u.width??1))),gap=(s.category==='cavalry'?.63:.31)*(u.spacing??1);if(u.formation==='custom'&&u.frontage?.length)return {halfWidth:Math.max(...u.frontage.map(p=>Math.abs(p.z)),1),halfDepth:Math.max(...u.frontage.map(p=>Math.abs(p.x)),1)};return {halfWidth:cols*gap/2,halfDepth:Math.ceil(n/cols)*(s.category==='cavalry'?.8:.36)/2};}
+export function formationFootprint(u){
+ if(CLASSES[u.kind].category==='infantry'&&u.formation!=='custom'){
+  const n=Number.isFinite(u.hp)?strength(u):240,gap=(u.formation==='open'?1.6:1)*(u.spacing??1);
+  const cols=u.formation==='column'?3:u.columns??Math.round(60*(u.width??1));
+  if(u.formation==='square')return {halfWidth:3.55,halfDepth:3.55};
+  if(u.formation==='wedge')return {halfWidth:Math.ceil(Math.sqrt(n))*.31*gap,halfDepth:Math.ceil(Math.sqrt(n))*.45*gap};
+  return {halfWidth:Math.min(n,cols)*.155*gap,halfDepth:Math.max(.18,Math.ceil(240/cols)*.18*gap)+(u.formation==='crescent'?1.5:0)};
+ }
+ const s=CLASSES[u.kind],n=s.category==='infantry'?240:s.category==='cavalry'?(Number.isFinite(u.hp)?Math.max(1,strength(u)):(u.kind==='commander'?20:100)):6,cols=Math.min(n,u.formation==='column'?3:u.columns??(s.category==='cavalry'?25:Math.round(60*(u.width??1)))),gap=(s.category==='cavalry'?.63:.31)*(u.spacing??1);if(u.formation==='custom'&&u.frontage?.length)return {halfWidth:Math.max(...u.frontage.map(p=>Math.abs(p.z)),1),halfDepth:Math.max(...u.frontage.map(p=>Math.abs(p.x)),1)};return {halfWidth:cols*gap/2,halfDepth:Math.ceil(n/cols)*(s.category==='cavalry'?.8:.36)/2};}
+// Distance between regiment centres at first contact along their line of approach.
+export function contactPadding(a,b){
+ return CLASSES[a.kind].category==='cavalry'||CLASSES[b.kind].category==='cavalry'?.55:.16;
+}
+export function contactDistance(a,b){
+ const bearing=Math.atan2(b.y-a.y,b.x-a.x),fa=formationFootprint(a),fb=formationFootprint(b);
+ let separation=Infinity;
+ for(const axis of [a.angle,a.angle+Math.PI/2,b.angle,b.angle+Math.PI/2]){
+  const projection=Math.abs(Math.cos(bearing-axis));if(projection<.001)continue;
+  const span=(u,f)=>Math.abs(Math.cos(u.angle-axis))*f.halfDepth+Math.abs(Math.sin(u.angle-axis))*f.halfWidth;
+  separation=Math.min(separation,(span(a,fa)+span(b,fb))/projection);
+ }
+ return separation;
+}
 export function animationState(u,time){
  if(u.hp<=0)return 'fallen';if(u.kind==='grenadier'&&(u.lastAbility??-99)>time-.9)return 'throw';if(u.routed)return 'flee';if((u.lastMelee??-99)>time-1.7)return CLASSES[u.kind].category==='cavalry'?'sabre':'bayonet';if(u.order==='charge')return 'charge';
  const since=time-(u.lastShot??-99),s=CLASSES[u.kind];if(since<.35)return 'fire';if(u.reload>1&&since<s.reload)return 'reload';if((u.target??u.aimTarget)!=null&&s.ranged&&u.reload<=1)return 'aim';return u.moving?'march':'idle';

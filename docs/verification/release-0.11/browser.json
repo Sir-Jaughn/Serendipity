@@ -1,0 +1,27 @@
+{
+  "version": "0.11.0",
+  "waiting": {
+    "time": 1.0000000000000002,
+    "ready": 0,
+    "crew": 15,
+    "ammoUnspent": true,
+    "shots": 0,
+    "status": "Crews reforming · Confident · grass"
+  },
+  "fired": {
+    "time": 1.950000000000001,
+    "ready": 1,
+    "discharged": 1,
+    "audioReports": 1,
+    "drawnCrew": 15
+  },
+  "settled": {
+    "ready": 5,
+    "status": "5 / 6 guns · 15 crew · 5 ready"
+  },
+  "casualty": {
+    "strength": "239 / 240 personnel",
+    "health": "119.5 / 120"
+  },
+  "errors": []
+}

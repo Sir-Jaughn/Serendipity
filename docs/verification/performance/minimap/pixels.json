@@ -1,0 +1,59 @@
+{
+  "checks": [
+    {
+      "name": "initial",
+      "maximumDelta": 0,
+      "changedChannels": 0
+    },
+    {
+      "name": "live camera with cached unit positions",
+      "maximumDelta": 0,
+      "changedChannels": 0
+    },
+    {
+      "name": "moved units refreshed within 100ms",
+      "maximumDelta": 0,
+      "changedChannels": 0
+    },
+    {
+      "name": "routing, dead and escaped markers",
+      "maximumDelta": 0,
+      "changedChannels": 0
+    },
+    {
+      "name": "ownership switch",
+      "maximumDelta": 0,
+      "changedChannels": 0
+    },
+    {
+      "name": "team switch",
+      "maximumDelta": 0,
+      "changedChannels": 0
+    },
+    {
+      "name": "map switch",
+      "maximumDelta": 0,
+      "changedChannels": 0
+    },
+    {
+      "name": "canvas resize",
+      "maximumDelta": 0,
+      "changedChannels": 0
+    },
+    {
+      "name": "simulation rewind",
+      "maximumDelta": 0,
+      "changedChannels": 0
+    },
+    {
+      "name": "new battle generation",
+      "maximumDelta": 0,
+      "changedChannels": 0
+    }
+  ],
+  "canvasBackend": "uniform software 2D readback; WebGL unchanged",
+  "repeatedFrames": 100,
+  "repeatedFramePaints": 10,
+  "backgroundBuilds": 3,
+  "errors": []
+}

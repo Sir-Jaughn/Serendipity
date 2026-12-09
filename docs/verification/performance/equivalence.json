@@ -1,0 +1,59 @@
+{
+  "note": "Exact whole-battle equality against the saved pre-optimization engine, every 20 fixed steps and at the end. No numeric rounding or casualty tolerances.",
+  "results": [
+    {
+      "seed": 42,
+      "mode": "hold",
+      "regiments": 80,
+      "simulatedSeconds": 30.00000000000029,
+      "comparisons": 31,
+      "shots": 216,
+      "retainedBodies": 328
+    },
+    {
+      "seed": 42,
+      "mode": "ai",
+      "regiments": 80,
+      "simulatedSeconds": 30.00000000000029,
+      "comparisons": 31,
+      "shots": 216,
+      "retainedBodies": 500
+    },
+    {
+      "seed": 42,
+      "mode": "formations",
+      "regiments": 80,
+      "simulatedSeconds": 30.00000000000029,
+      "comparisons": 31,
+      "shots": 176,
+      "retainedBodies": 290
+    },
+    {
+      "seed": 12345,
+      "mode": "hold",
+      "regiments": 80,
+      "simulatedSeconds": 30.00000000000029,
+      "comparisons": 31,
+      "shots": 216,
+      "retainedBodies": 262
+    },
+    {
+      "seed": 12345,
+      "mode": "ai",
+      "regiments": 80,
+      "simulatedSeconds": 30.00000000000029,
+      "comparisons": 31,
+      "shots": 216,
+      "retainedBodies": 500
+    },
+    {
+      "seed": 12345,
+      "mode": "formations",
+      "regiments": 80,
+      "simulatedSeconds": 30.00000000000029,
+      "comparisons": 31,
+      "shots": 176,
+      "retainedBodies": 251
+    }
+  ]
+}

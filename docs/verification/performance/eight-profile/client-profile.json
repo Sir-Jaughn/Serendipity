@@ -1,0 +1,125 @@
+{
+  "durationMs": 130153.662,
+  "hotspots": [
+    {
+      "name": "(idle)",
+      "file": "",
+      "line": 0,
+      "selfMs": 110776.086
+    },
+    {
+      "name": "(program)",
+      "file": "",
+      "line": 0,
+      "selfMs": 5300.698
+    },
+    {
+      "name": "render",
+      "file": "/battlefield.mjs",
+      "line": 232,
+      "selfMs": 2480.161
+    },
+    {
+      "name": "drawMinimap",
+      "file": "/battlefield.mjs",
+      "line": 322,
+      "selfMs": 2347.735
+    },
+    {
+      "name": "updateMatrixWorld",
+      "file": "/vendor/three.mjs",
+      "line": 1,
+      "selfMs": 892.725
+    },
+    {
+      "name": "heightOnMap",
+      "file": "/data.mjs",
+      "line": 49,
+      "selfMs": 719.595
+    },
+    {
+      "name": "draw",
+      "file": "/app.mjs",
+      "line": 162,
+      "selfMs": 531.965
+    },
+    {
+      "name": "(garbage collector)",
+      "file": "",
+      "line": 0,
+      "selfMs": 447.156
+    },
+    {
+      "name": "setFromEuler",
+      "file": "/vendor/three.mjs",
+      "line": 1,
+      "selfMs": 281.53799999999995
+    },
+    {
+      "name": "soldierPose",
+      "file": "/infantry.mjs",
+      "line": 234,
+      "selfMs": 265.614
+    },
+    {
+      "name": "updateUI",
+      "file": "/app.mjs",
+      "line": 133,
+      "selfMs": 237.058
+    },
+    {
+      "name": "multiplyMatrices",
+      "file": "/vendor/three.mjs",
+      "line": 1,
+      "selfMs": 207.247
+    },
+    {
+      "name": "update",
+      "file": "/audio.mjs",
+      "line": 41,
+      "selfMs": 191.976
+    },
+    {
+      "name": "requestAnimationFrame",
+      "file": "",
+      "line": 0,
+      "selfMs": 184.029
+    },
+    {
+      "name": "drawArrays",
+      "file": "",
+      "line": 0,
+      "selfMs": 163.436
+    },
+    {
+      "name": "shortestAngle",
+      "file": "/fieldmath.mjs",
+      "line": 23,
+      "selfMs": 150.422
+    },
+    {
+      "name": "a",
+      "file": "/vendor/three.mjs",
+      "line": 4077,
+      "selfMs": 126.607
+    },
+    {
+      "name": "location",
+      "file": "/infantry.mjs",
+      "line": 75,
+      "selfMs": 122.80000000000001
+    },
+    {
+      "name": "bm",
+      "file": "/vendor/three.mjs",
+      "line": 4225,
+      "selfMs": 113.13
+    },
+    {
+      "name": "fa",
+      "file": "/vendor/three.mjs",
+      "line": 4225,
+      "selfMs": 109.648
+    }
+  ]
+}

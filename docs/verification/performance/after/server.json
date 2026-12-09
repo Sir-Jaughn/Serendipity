@@ -1,0 +1,278 @@
+{
+  "node": "v20.19.0",
+  "seed": 12345,
+  "seconds": 120,
+  "note": "Accelerated fixed-step CPU profile; no browser, sockets, relay, drawing or wall-clock scheduling. Shared non-fog snapshot encoded once, reconstructed once; outbound bytes multiplied for eight clients. Inspector overhead is included.",
+  "results": [
+    {
+      "mode": "simulation-only",
+      "regiments": 80,
+      "commanders": 8,
+      "simulatedSeconds": 119.99999999999532,
+      "ticks": 2400,
+      "elapsedMs": 10641.090900000001,
+      "cpuMs": 18892,
+      "tickMeanMs": 4.428690375000002,
+      "tickP95Ms": 10.430000000000291,
+      "broadcastMeanMs": 0,
+      "outboundBytes": 0,
+      "hotspots": [
+        {
+          "name": "stepBattle",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/engine.mjs",
+          "line": 223,
+          "selfMs": 3131.363
+        },
+        {
+          "name": "distance",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/engine.mjs",
+          "line": 10,
+          "selfMs": 1256.009
+        },
+        {
+          "name": "tick",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/rooms.mjs",
+          "line": 135,
+          "selfMs": 1002.186
+        },
+        {
+          "name": "distance",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/cohesion.mjs",
+          "line": 4,
+          "selfMs": 783.937
+        },
+        {
+          "name": "contactDistance",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/tactics.mjs",
+          "line": 25,
+          "selfMs": 689.0840000000001
+        },
+        {
+          "name": "moralePressure",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/cohesion.mjs",
+          "line": 13,
+          "selfMs": 476.35600000000005
+        },
+        {
+          "name": "(anonymous)",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/engine.mjs",
+          "line": 262,
+          "selfMs": 467.864
+        },
+        {
+          "name": "(garbage collector)",
+          "file": "",
+          "line": 0,
+          "selfMs": 367.755
+        },
+        {
+          "name": "span",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/tactics.mjs",
+          "line": 30,
+          "selfMs": 280.409
+        },
+        {
+          "name": "formationFootprint",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/tactics.mjs",
+          "line": 12,
+          "selfMs": 237.737
+        },
+        {
+          "name": "separateFronts",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/cohesion.mjs",
+          "line": 37,
+          "selfMs": 229.375
+        },
+        {
+          "name": "nearestUnit",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/engine.mjs",
+          "line": 12,
+          "selfMs": 177.743
+        },
+        {
+          "name": "active",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/engine.mjs",
+          "line": 20,
+          "selfMs": 131.706
+        },
+        {
+          "name": "isIndividual",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/infantry.mjs",
+          "line": 7,
+          "selfMs": 117.543
+        },
+        {
+          "name": "(anonymous)",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/engine.mjs",
+          "line": 241,
+          "selfMs": 111.019
+        },
+        {
+          "name": "isGun",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/engine.mjs",
+          "line": 18,
+          "selfMs": 98.134
+        },
+        {
+          "name": "contactPadding",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/tactics.mjs",
+          "line": 22,
+          "selfMs": 78.528
+        },
+        {
+          "name": "(anonymous)",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/engine.mjs",
+          "line": 289,
+          "selfMs": 77.203
+        },
+        {
+          "name": "canShoot",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/engine.mjs",
+          "line": 127,
+          "selfMs": 66.835
+        },
+        {
+          "name": "support",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/engine.mjs",
+          "line": 175,
+          "selfMs": 59.504
+        }
+      ]
+    },
+    {
+      "mode": "simulation-and-wire",
+      "regiments": 80,
+      "commanders": 8,
+      "simulatedSeconds": 119.99999999999532,
+      "ticks": 2400,
+      "elapsedMs": 25350.8497,
+      "cpuMs": 39749,
+      "tickMeanMs": 6.518860041666672,
+      "tickP95Ms": 12.33129999999801,
+      "broadcastMeanMs": 8.073995499999992,
+      "outboundBytes": 125893904,
+      "hotspots": [
+        {
+          "name": "stepBattle",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/engine.mjs",
+          "line": 223,
+          "selfMs": 5488.053
+        },
+        {
+          "name": "(anonymous)",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/scripts/profile-combat.mjs",
+          "line": 0,
+          "selfMs": 5308.184
+        },
+        {
+          "name": "tick",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/rooms.mjs",
+          "line": 135,
+          "selfMs": 2087.156
+        },
+        {
+          "name": "equal",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/wire.mjs",
+          "line": 2,
+          "selfMs": 1724.141
+        },
+        {
+          "name": "(anonymous)",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/wire.mjs",
+          "line": 3,
+          "selfMs": 1458.296
+        },
+        {
+          "name": "distance",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/engine.mjs",
+          "line": 10,
+          "selfMs": 1410.439
+        },
+        {
+          "name": "distance",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/cohesion.mjs",
+          "line": 4,
+          "selfMs": 1041.446
+        },
+        {
+          "name": "contactDistance",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/tactics.mjs",
+          "line": 25,
+          "selfMs": 991.6550000000001
+        },
+        {
+          "name": "(garbage collector)",
+          "file": "",
+          "line": 0,
+          "selfMs": 924.119
+        },
+        {
+          "name": "moralePressure",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/cohesion.mjs",
+          "line": 13,
+          "selfMs": 673.336
+        },
+        {
+          "name": "nearestUnit",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/engine.mjs",
+          "line": 12,
+          "selfMs": 479.968
+        },
+        {
+          "name": "span",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/tactics.mjs",
+          "line": 30,
+          "selfMs": 384.785
+        },
+        {
+          "name": "records",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/wire.mjs",
+          "line": 3,
+          "selfMs": 370.557
+        },
+        {
+          "name": "separateFronts",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/cohesion.mjs",
+          "line": 37,
+          "selfMs": 329.929
+        },
+        {
+          "name": "formationFootprint",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/tactics.mjs",
+          "line": 12,
+          "selfMs": 316.11199999999997
+        },
+        {
+          "name": "(anonymous)",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/wire.mjs",
+          "line": 4,
+          "selfMs": 311.269
+        },
+        {
+          "name": "active",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/engine.mjs",
+          "line": 20,
+          "selfMs": 171.01700000000002
+        },
+        {
+          "name": "isIndividual",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/infantry.mjs",
+          "line": 7,
+          "selfMs": 154.897
+        },
+        {
+          "name": "canShoot",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/engine.mjs",
+          "line": 127,
+          "selfMs": 145.23
+        },
+        {
+          "name": "isGun",
+          "file": "/D:/Dungeons%20And%20Dragons/CAMPAIGNS%20AND%20SESSIONS/Serendipity/Files/Game%20File%20test/serendipity-battles/dist/engine.mjs",
+          "line": 18,
+          "selfMs": 133.371
+        }
+      ]
+    }
+  ]
+}

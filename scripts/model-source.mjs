@@ -1,7 +1,8 @@
 // Original Serendipity authored mesh surfaces and skeletal clips. No game assets or external models.
 import * as T from 'three';
 export const CLIPS=['idle','attention','march','run','turn_left','turn_right','reform','present','aim','fire','reload','kneel','charge','melee','retreat','rout','hit','death','throw','walk','trot','canter','gallop','mounted_sword','mounted_lance','mounted_fire','crew_load','crew_ram','crew_push','crew_fire','abandon'];
-export const DURATIONS={idle:3,attention:2,march:1,run:.65,turn_left:1,turn_right:1,reform:1,present:1.2,aim:2,fire:.6,reload:6,kneel:2,charge:.65,melee:1.2,retreat:.8,rout:.65,hit:.65,death:1.4,throw:1.1,walk:1.4,trot:.8,canter:.65,gallop:.55,mounted_sword:1,mounted_lance:1,mounted_fire:1,crew_load:2.5,crew_ram:2.5,crew_push:1,crew_fire:.8,abandon:.7};
+export const FOOT_CLIPS=['kneel_fire','crouch_fire','crouch_aim','butt_strike','parry','bayonet_ready'];
+export const DURATIONS={idle:3,attention:2,march:1,run:.65,turn_left:1,turn_right:1,reform:1,present:1.2,aim:2,fire:.6,reload:6,kneel:2,charge:.65,melee:1.2,retreat:.8,rout:.65,hit:.65,death:1.4,throw:1.1,walk:1.4,trot:.8,canter:.65,gallop:.55,mounted_sword:1,mounted_lance:1,mounted_fire:1,crew_load:2.5,crew_ram:2.5,crew_push:1,crew_fire:.8,abandon:.7,kneel_fire:.52,crouch_fire:.52,crouch_aim:2,butt_strike:1.2,parry:.85,bayonet_ready:1.5};
 const COLORS=['#263e64','#d9d6c5','#c59a76','#e9e4ce','#252825','#c4a45a','#a93838','#423327','#68503a','#765139','#a9aaa1','#c64132','#161e1b'];
 export function authorModel(mounted=false,segments=10){
  const bones=[],names={},rest=new Map(),scene=new T.Scene(),vertices=[],indices=[],weights=[],joints=[],colors=[],palettes=[],parts=[];
@@ -59,14 +60,14 @@ export function authorModel(mounted=false,segments=10){
  }
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setAttribute('skinIndex',new T.Uint16BufferAttribute(joints,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));g.setAttribute('_palette',new T.Float32BufferAttribute(palettes,1));g.setAttribute('_part',new T.Float32BufferAttribute(parts,1));g.setIndex(indices);g.computeVertexNormals();
  const mesh=new T.SkinnedMesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.85,metalness:.06}));mesh.name=mounted?'SerendipityMountedRig':'SerendipityInfantryRig';scene.add(mesh);scene.updateMatrixWorld(true);mesh.bind(new T.Skeleton(bones));mesh.userData={author:'Original Serendipity authored surface mesh',forward:'+X',nativeMarchSpeed:.48,attachments:['weapon','offhand'],modularParts:true};
- const clips=CLIPS.map(name=>{const duration=DURATIONS[name],tracks=[],frames=32,samples=new Map(bones.map(b=>[b.name,{q:[],p:[]}]));for(let f=0;f<=frames;f++){const t=f/frames;for(const b of bones){b.quaternion.identity();b.position.copy(rest.get(b.name));}const q=(n,x=0,y=0,z=0)=>names[n]?.quaternion.setFromEuler(new T.Euler(x,y,z));const moving=['march','run','charge','retreat','rout','reform','walk','trot','canter','gallop','crew_push','abandon'].includes(name),fast=['run','charge','rout','gallop','abandon'].includes(name),phase=t*Math.PI*2;
+ const clips=(mounted?CLIPS:[...CLIPS,...FOOT_CLIPS]).map(name=>{const duration=DURATIONS[name],tracks=[],frames=32,samples=new Map(bones.map(b=>[b.name,{q:[],p:[]}]));for(let f=0;f<=frames;f++){const t=f/frames;for(const b of bones){b.quaternion.identity();b.position.copy(rest.get(b.name));}const q=(n,x=0,y=0,z=0)=>names[n]?.quaternion.setFromEuler(new T.Euler(x,y,z));const moving=['march','run','charge','retreat','rout','reform','walk','trot','canter','gallop','crew_push','abandon'].includes(name),fast=['run','charge','rout','gallop','abandon'].includes(name),phase=t*Math.PI*2;
   if(moving&&!mounted){names.pelvis.position.y=.415+(fast?-.02:0)+Math.cos(phase*2)*.008;for(const [side,offset]of [['L',0],['R',.5]]){const p=(t+offset)%1,stance=p<.6,x=stance?.14-p/.6*.28:-.14+(p-.6)/.4*.28,lift=stance?0:Math.sin((p-.6)/.4*Math.PI)*(fast?.11:.065),down=.385-lift,d=Math.min(.419,Math.hypot(x,down)),theta=Math.atan2(x,down)+Math.acos(T.MathUtils.clamp((.22**2+d*d-.2**2)/(2*.22*d),-1,1)),knee=-Math.acos(T.MathUtils.clamp((d*d-.22**2-.2**2)/(2*.22*.2),-1,1));q('hip'+side,0,0,theta);q('knee'+side,0,0,knee);q('ankle'+side,0,0,-theta-knee);q('arm'+side,0,0,Math.sin(phase+offset*Math.PI*2)*.27);}q('spine',0,0,fast?-.15:-.035);}
   if(mounted){q('hipL',-.18,0,.28);q('hipR',.18,0,.28);q('kneeL',0,0,-.55);q('kneeR',0,0,-.55);if(moving)for(const [leg,offset]of [['FL',0],['FR',.5],['BL',.5],['BR',0]]){const p=phase+offset*Math.PI*2;q(leg,0,0,Math.sin(p)*(fast?.65:.38));q(leg+'K',0,0,-Math.max(0,Math.cos(p))*.8);q(leg+'H',0,0,.2*Math.sin(p));}names.pelvis.position.y+=moving?Math.cos(phase*2)*.018:0;q('horseNeck',0,0,Math.sin(phase)*.025);q('tail',Math.sin(phase)*.1,0,.05);}
-  const aiming=['present','aim','fire','reload','kneel','mounted_fire','crew_fire'].includes(name);if(aiming){const raise=name==='present'?Math.min(1,t*1.4):1;q('armR',0,0,.45*raise);q('elbowR',0,0,1.55*raise);q('armL',-.9*raise,0,.65*raise);q('elbowL',-.25*raise,0,1.1*raise);q('weapon',0,0,(-Math.PI/2-2)*raise);q('head',0,0,.05);}
+  const aiming=['present','aim','fire','reload','kneel','kneel_fire','crouch_fire','crouch_aim','mounted_fire','crew_fire'].includes(name);if(aiming){const raise=name==='present'?Math.min(1,t*1.4):1;q('armR',0,0,.45*raise);q('elbowR',0,0,1.55*raise);q('armL',-.9*raise,0,.65*raise);q('elbowL',-.25*raise,0,1.1*raise);q('weapon',0,0,(-Math.PI/2-2)*raise);q('head',0,0,.05);}
   const solve=(side,target)=>{const shoulder=new T.Vector3(0,Y(.67),side==='L'?-.17:.17),dir=target.clone().sub(shoulder),d=Math.min(.329,dir.length());dir.normalize();const pole=new T.Vector3(0,-1,0).addScaledVector(dir,dir.y).normalize(),along=(.17*.17-.16*.16+d*d)/(2*d),h=Math.sqrt(Math.max(0,.17*.17-along*along)),elbow=shoulder.clone().addScaledVector(dir,along).addScaledVector(pole,h),upper=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,-1,0),elbow.clone().sub(shoulder).normalize()),lowerWorld=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,-1,0),target.clone().sub(elbow).normalize());names['arm'+side].quaternion.copy(upper);names['elbow'+side].quaternion.copy(upper.clone().invert().multiply(lowerWorld));return lowerWorld;};
   if(aiming&&name!=='reload'){const right=solve('R',new T.Vector3(.12,Y(.61),0));solve('L',new T.Vector3(.26,Y(.62),0));names.weapon.position.set(0,0,0);names.weapon.quaternion.copy(right.clone().invert().multiply(new T.Quaternion().setFromEuler(new T.Euler(0,0,-Math.PI/2))));
   }
-  if(name==='fire'||name==='mounted_fire'||name==='crew_fire'){const kick=Math.max(0,1-t*6);q('spine',0,0,.10*kick);names.weapon.position.x-=kick*.025;}
+  if(['fire','kneel_fire','crouch_fire','mounted_fire','crew_fire'].includes(name)){const kick=Math.max(0,1-t*6);q('spine',0,0,.10*kick);names.weapon.position.x-=kick*.025;}
   if(name==='reload'){
    // Cartridge to mouth, prime, load/ram, replace ramrod, then present. Smooth IK keeps the supporting hand on the stock.
    const keyframes=[[0,.12,.61,0,-Math.PI/2],[.12,.11,.77,.08,0],[.28,.19,.49,.06,0],[.44,.21,.84,.02,0],[.54,.21,.60,.02,0],[.65,.21,.84,.02,0],[.75,.21,.60,.02,0],[.85,.20,.46,.02,-.25],[1,.12,.61,0,-Math.PI/2]];
@@ -76,8 +77,29 @@ export function authorModel(mounted=false,segments=10){
    scene.updateMatrixWorld(true);const desired=new T.Vector3(T.MathUtils.lerp(.18,.12,end),Y(T.MathUtils.lerp(.12,.61,end)),0);names.weapon.position.copy(names.handR.worldToLocal(desired));names.weapon.quaternion.copy(names.handR.getWorldQuaternion(new T.Quaternion()).invert().multiply(new T.Quaternion().setFromEuler(new T.Euler(0,0,T.MathUtils.lerp(a[4],b[4],f)))));
   }
   if(['melee','mounted_sword','mounted_lance','charge'].includes(name)){q('armR',0,0,1.2+Math.sin(phase)*.55);q('elbowR',0,0,.4+Math.max(0,Math.sin(phase))*.6);q('weapon',0,0,name==='mounted_lance'?-.4:-1.4+Math.sin(phase)*.5);q('spine',0,Math.sin(phase)*.12,-.08);}
+  if(mounted&&name==='mounted_lance'){
+   const extension=Math.sin(t*Math.PI)**2;
+   const right=solve('R',new T.Vector3(.12+extension*.10,Y(.59),.035));
+   names.weapon.position.set(0,0,0);
+   names.weapon.quaternion.copy(right.invert().multiply(new T.Quaternion().setFromEuler(new T.Euler(0,0,-Math.PI/2))));
+   solve('L',new T.Vector3(-.09,Y(.55),-.1));
+  }
   if(name==='throw'){q('armR',0,0,t<.4?-1.1:1.7);q('elbowR',0,0,t<.4?1.4:.2);q('spine',0,0,t<.4?.1:-.15);q('weapon',0,0,.2);}
-  if(name==='kneel'){names.pelvis.position.y-=.18;q('hipL',0,0,1.1);q('kneeL',0,0,-1.8);q('hipR',0,0,-.6);q('kneeR',0,0,-1.7);}
+  if(!mounted&&['melee','charge','butt_strike','parry','bayonet_ready'].includes(name)){
+   // Keep both grips on the same shaft through extension, rotation and recovery.
+   const strike=Math.sin(Math.PI*Math.min(1,t/.68))**2;
+   const block=name==='parry',butt=name==='butt_strike',thrust=name==='melee';
+   const roll=block?-.48:butt?-1.7-strike*1.35:-1.34-(thrust?.22*strike:0);
+   const grip=new T.Vector3((butt?.10:thrust?.04:.08)+(thrust?.095*strike:butt?.035*strike:0),Y(block?.63:.52),.035);
+   const rotation=new T.Quaternion().setFromEuler(new T.Euler(0,block?.32:0,roll));
+   const left=grip.clone().add(new T.Vector3(0,.16,0).applyQuaternion(rotation));
+   solve('L',left);const right=solve('R',grip);
+   names.weapon.position.set(0,0,0);names.weapon.quaternion.copy(right.invert().multiply(rotation));
+   if(thrust||butt)names.pelvis.position.x+=strike*.09;
+   if(!['charge'].includes(name)){q('hipL',0,0,.23);q('kneeL',0,0,-.4);q('hipR',0,0,-.15);}
+  }
+  if(['crouch_fire','crouch_aim'].includes(name)){names.pelvis.position.y-=.09;q('hipL',0,0,.63);q('kneeL',0,0,-1.12);q('hipR',0,0,.5);q('kneeR',0,0,-1.05);}
+  if(name==='kneel'||name==='kneel_fire'){names.pelvis.position.y-=.18;q('hipL',0,0,1.1);q('kneeL',0,0,-1.8);q('hipR',0,0,-.6);q('kneeR',0,0,-1.7);}
   if(name==='turn_left'||name==='turn_right')q('spine',0,(name==='turn_left'?1:-1)*.2*Math.sin(Math.PI*t),0);
   if(name==='hit')q('spine',0,0,.3*Math.sin(t*Math.PI));
   if(name==='death'){q('root',0,0,Math.min(1,t*1.5)*1.45);names.root.position.y+=Math.min(1,t*1.5)*.09;q('hipL',0,0,-.6*t);q('kneeL',0,0,.9*t);q('armR',0,0,.6*t);}

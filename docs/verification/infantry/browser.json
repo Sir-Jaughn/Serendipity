@@ -1,0 +1,79 @@
+{
+  "presets": [
+    {
+      "name": "low",
+      "count": 180,
+      "error": null
+    },
+    {
+      "name": "medium",
+      "count": 180,
+      "error": null
+    },
+    {
+      "name": "high",
+      "count": 180,
+      "error": null
+    },
+    {
+      "name": "ultra",
+      "count": 180,
+      "error": null
+    },
+    {
+      "name": "cinematic",
+      "count": 180,
+      "error": null
+    }
+  ],
+  "replacement": {
+    "id": 60,
+    "positions": [
+      0.18000000715255737,
+      0.26554128527641296,
+      0.40640661120414734,
+      0.4749731123447418
+    ],
+    "survivors": 235,
+    "drawn": 235
+  },
+  "barrelError": 0.0000076114225014488596,
+  "levels": {
+    "single": {
+      "peak": 0.17921163141727448,
+      "rms": 0.0060048213993219544
+    },
+    "volley": {
+      "peak": 0.44433966279029846,
+      "rms": 0.02119311079654566
+    },
+    "distant": {
+      "peak": 0.20309653878211975,
+      "rms": 0.009108807500904842
+    }
+  },
+  "browser": "158.0.4370.61",
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "viewport": "1100x680",
+  "preset": "low",
+  "volley": {
+    "spent": 180,
+    "particles": 0,
+    "powder": 180,
+    "modelError": null,
+    "triangles": 1060364
+  },
+  "frames": {
+    "frames": 60,
+    "fps": 144.02304368698995,
+    "medianMs": 7,
+    "p95Ms": 8.199999999999818,
+    "drawCalls": 14
+  },
+  "melee": {
+    "time": 4.699999999999991,
+    "pairs": 60,
+    "modelError": null
+  },
+  "errors": []
+}

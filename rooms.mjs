@@ -1,3 +1,4 @@
+import {validPace,isFoot} from './dist/infantry.mjs';
 import {authority,abandon,deploymentReady,lobby,expire,DISCONNECT_GRACE_MS} from './lifecycle.mjs';
 import {validDeployment} from './dist/deployment.mjs';
 import {validNation,nationId} from './dist/nations.mjs';
@@ -30,7 +31,7 @@ const isGunKind=k=>['field','heavy','howitzer'].includes(k);
 
 export class RoomManager{
  constructor({now=()=>Date.now(),maxRooms=100,graceMs=DISCONNECT_GRACE_MS}={}){this.rooms=new Map();this.now=now;this.maxRooms=maxRooms;this.graceMs=graceMs;}
- create(name){if(this.rooms.size>=this.maxRooms)fail('Server is full. Try again later.');let code;do{code=randomBytes(4).toString('hex').slice(0,6).toUpperCase();}while(this.rooms.has(code));const room={code,players:[],host:null,phase:'lobby',mapId:'hills',gmEnabled:false,gmId:null,aiTakeover:true,battle:null,updated:this.now(),revision:0};this.rooms.set(code,room);const player=this.join(code,name);return {room,player};}
+ create(name){if(this.rooms.size>=this.maxRooms)fail('Server is full. Try again later.');let code;do{code=randomBytes(4).toString('hex').slice(0,6).toUpperCase();}while(this.rooms.has(code));const room={code,players:[],host:null,phase:'lobby',mapId:'hills',pace:'historical',gmEnabled:false,gmId:null,aiTakeover:true,battle:null,updated:this.now(),revision:0};this.rooms.set(code,room);const player=this.join(code,name);return {room,player};}
  join(code,name){const r=this.get(code);if(r.phase!=='lobby')fail('This match has already started.');if(r.players.filter(v=>v.team!==null).length>=8||r.players.length>=9)fail('Room is full (8 players).');const count=t=>r.players.filter(p=>p.team===t).length;const team=count(0)<=count(1)?0:1;const p={id:randomBytes(12).toString('hex'),token:randomBytes(24).toString('hex'),name:this.cleanName(name),team,nation:team?'britain':'france',blocks:['infantry','cavalry','support'],army:[...DEFAULT_ARMY],ready:false,deployed:false,connected:true,lastSeen:this.now()};r.players.push(p);r.host??=p.id;r.updated=this.now();r.revision++;return p;}
  cleanName(name){const n=typeof name==='string'?name.trim().slice(0,24):'';return n||'Commander';}
  get(code){if(typeof code!=='string'||!/^[A-F0-9]{6}$/i.test(code))fail('Enter a six-character room code.');const r=this.rooms.get(code.toUpperCase());if(!r)fail('Room not found.');return r;}
@@ -48,7 +49,9 @@ export class RoomManager{
    case 'scenario':{
     if(r.host!==p.id||r.phase!=='lobby')fail('Only the host can choose a scenario in the lobby.');
     if(!Object.hasOwn(MAPS,msg.mapId))fail('Unknown battlefield.');const enabled=msg.gmEnabled===true;
+    if(msg.pace!==undefined&&!validPace(msg.pace,msg.customPace))fail('Invalid battle pacing.');
     if(enabled!==r.gmEnabled){if(enabled){p.previousTeam=p.team;p.team=null;r.gmId=p.id;}else{const gm=r.players.find(v=>v.id===r.gmId);if(gm?.team===null){const preferred=gm.previousTeam??0,team=r.players.filter(v=>v!==gm&&v.team===preferred).length<4?preferred:1-preferred;if(r.players.filter(v=>v!==gm&&v.team===team).length>=4)fail('A fighter must leave before the GM can take a combat seat.');gm.team=team;}r.gmId=null;}}
+    if(msg.pace!==undefined){r.pace=msg.pace;r.customPace=r.pace==='custom'?{reload:msg.customPace.reload,attrition:msg.customPace.attrition}:null;}
     r.mapId=msg.mapId;r.gmEnabled=enabled;r.players.forEach(v=>v.ready=false);break;
    }
    case 'gm':{
@@ -77,7 +80,7 @@ export class RoomManager{
     if(r.players.some(v=>v.team!==null&&(!v.connected||!v.ready)))fail('Every commander must be connected and ready.');
     const sizes=[0,1].map(t=>r.players.filter(v=>v.team===t).length);
     if(!sizes[0]||!sizes[1]||sizes.some(n=>n>4))fail('Each side needs 1–4 players; unequal teams are allowed.');
-    r.battle=createMatch(r.players.filter(v=>v.team!==null),r.mapId);r.phase='deployment';r.players.forEach(v=>v.deployed=false);break;
+    r.battle=createMatch(r.players.filter(v=>v.team!==null),r.mapId);r.battle.pace=r.pace??'historical';r.battle.customPace=r.customPace??null;r.phase='deployment';r.players.forEach(v=>v.deployed=false);break;
    }
    case 'deployed':{
     if(r.phase!=='deployment')fail('Not deploying.');if(p.team!==null&&msg.ready===true&&allUnits(r.battle).some(u=>u.owner===p.id&&!validDeployment(u,u,p.team,r.battle)))fail('Place every regiment inside its deployment zone first.');p.deployed=msg.ready===true;
@@ -119,7 +122,7 @@ export class RoomManager{
   }
   if(msg.action==='ability'){const applied=units.map(u=>ability(b,u));if(!applied.some(Boolean))fail('Ability unavailable: check target range, ammunition, stock or cooldown.');return;}
   if(msg.action==='formation'){if(r.phase==='deployment'&&units.some(u=>!validDeployment({...u,formation:msg.formation},u,u.team,b,{gm})))fail('Keep the entire formation inside its deployment zone.');this.formation(units,msg.formation);return;}
-  if(msg.action==='firemode'){if(!['volley','section'].includes(msg.mode))fail('Invalid fire mode.');units.forEach(u=>u.fireMode=msg.mode);return;}
+  if(msg.action==='firemode'){if(!['volley','section',...(units.every(isFoot)?['rank','independent']:[])].includes(msg.mode))fail('Invalid fire mode.');units.forEach(u=>u.fireMode=msg.mode);return;}
   if(msg.action==='fire'){if(typeof msg.enabled!=='boolean')fail('Invalid fire setting.');units.forEach(u=>{u.fireAtWill=msg.enabled;});return;}
   if(!['move','attack','charge','hold','retreat'].includes(msg.action))fail('Invalid order.');
   if(['move','attack','charge'].includes(msg.action)&&!finitePoint(msg.point))fail('Invalid destination.');
@@ -130,5 +133,5 @@ export class RoomManager{
  inDeployment(p,point,battle){const z=battle?.deploymentZones?.find(z=>z.team===p.team);if(z)return Math.abs(point.x-z.x)<=z.width/2&&Math.abs(point.y-z.y)<=z.height/2;const b=deploymentBounds(p.team);return point.x>=b.minX&&point.x<=b.maxX;}
  formation(units,value){if(!['line','column','open','square','wedge','crescent'].includes(value))fail('Invalid formation.');if(units.some(u=>!['infantry','cavalry'].includes(CLASSES[u.kind].category)))fail('Only infantry can use these formations.');units.forEach(u=>{u.formation=value;});}
  tick(dt){for(const [code,r]of this.rooms){expire(r,this.now(),this.graceMs);if(r.phase==='battle'){stepBattle(r.battle,dt);if(r.battle.result){r.phase='result';r.revision++;}}const noConnections=r.players.every(p=>!p.connected);if(noConnections&&this.now()-r.updated>10*60*1000)this.rooms.delete(code);}}
- snapshot(r,viewer=null){let battle=r.battle;if(battle?.fogOfWar&&viewer&&viewer.id!==r.gmId){const friends=allUnits(battle).filter(u=>u.team===viewer.team&&active(u));const seen=p=>friends.some(u=>Math.hypot(u.x-p.x,u.y-p.y)<=Math.max(55,CLASSES[u.kind].range+15));battle={...battle,units:battle.units.filter(u=>u.team===viewer.team||seen(u)),playerCommanders:battle.playerCommanders.filter(u=>u.team===viewer.team||seen(u)),commanders:[],projectiles:battle.projectiles.filter(p=>seen(p)),effects:battle.effects.filter(p=>seen(p)),corpses:battle.corpses.filter(p=>seen(p))};}return {code:r.code,mapId:r.mapId,gmEnabled:r.gmEnabled,gmId:r.gmId,host:r.host,phase:r.phase,revision:r.revision,aiTakeover:r.aiTakeover,graceMs:this.graceMs,players:r.players.filter(p=>!p.departed).map(({token,lastSeen,...p})=>({...p,graceRemaining:p.connected?0:Math.max(0,this.graceMs-(this.now()-lastSeen))})),battle};}
+ snapshot(r,viewer=null){let battle=r.battle;if(battle?.fogOfWar&&viewer&&viewer.id!==r.gmId){const friends=allUnits(battle).filter(u=>u.team===viewer.team&&active(u));const seen=p=>friends.some(u=>Math.hypot(u.x-p.x,u.y-p.y)<=Math.max(55,CLASSES[u.kind].range+15));battle={...battle,units:battle.units.filter(u=>u.team===viewer.team||seen(u)),playerCommanders:battle.playerCommanders.filter(u=>u.team===viewer.team||seen(u)),commanders:[],projectiles:battle.projectiles.filter(p=>seen(p)),effects:battle.effects.filter(p=>seen(p)),corpses:battle.corpses.filter(p=>seen(p))};}return {code:r.code,mapId:r.mapId,pace:r.pace??'historical',customPace:r.customPace??null,gmEnabled:r.gmEnabled,gmId:r.gmId,host:r.host,phase:r.phase,revision:r.revision,aiTakeover:r.aiTakeover,graceMs:this.graceMs,players:r.players.filter(p=>!p.departed).map(({token,lastSeen,...p})=>({...p,graceRemaining:p.connected?0:Math.max(0,this.graceMs-(this.now()-lastSeen))})),battle};}
 }

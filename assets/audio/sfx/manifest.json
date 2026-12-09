@@ -1,0 +1,38 @@
+[
+  {
+    "file": "musket-1.mp3",
+    "source": "bangs/shot_01.ogg",
+    "bytes": 6313,
+    "sha256": "e732decd8039d8986402a7a8c687da3de8e198182ad7f525f17a924396a6c0a8"
+  },
+  {
+    "file": "musket-2.mp3",
+    "source": "bangs/shot_02.ogg",
+    "bytes": 5373,
+    "sha256": "ba0eb5a1f6326c6f09fb5648ba1f81189ab09ad07d4c94e1c70aac824f13dc7d"
+  },
+  {
+    "file": "musket-3.mp3",
+    "source": "bangs/shot_03.ogg",
+    "bytes": 3805,
+    "sha256": "6fc4e103d01593b7a9a0db982466f604b7c154b1237d734b7a9c8c4bd3d142fd"
+  },
+  {
+    "file": "cannon-1.mp3",
+    "source": "cannon.ogg",
+    "bytes": 43616,
+    "sha256": "174a0fd3476813f0c5802d5cace303db01f96df30c8b5401dd9bddf81289dd04"
+  },
+  {
+    "file": "cannon-2.mp3",
+    "source": "bangs/cannon_03.ogg",
+    "bytes": 10702,
+    "sha256": "03d169abbae7fe31f5a7ceadda4559aa0e93e25f102bdd639361428eedc4db85"
+  },
+  {
+    "file": "impact.mp3",
+    "source": "impact.ogg",
+    "bytes": 20419,
+    "sha256": "3de2165ce350463143a30a8e836bd9d4b254a71a6d9f478382be099ecbc141ae"
+  }
+]

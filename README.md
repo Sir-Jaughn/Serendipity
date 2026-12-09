@@ -1,12 +1,22 @@
 # Serendipity: Corps of War
 
-## Individual soldier combat — 0.11.0
+## Browser-hosted multiplayer — 0.12.0
+
+The static game runs on GitHub Pages. In **Play online**, choose **Browser host**, enter a name, and host a room. Create one invitation per friend, send its link, then paste and accept their connection reply. Friends open the link, enter a name, and make a reply. Ready every player, start deployment, then mark each corps deployed. Up to four players per side retain independent corps ownership.
+
+The hosting tab runs the authoritative battle in a dedicated Worker. Guests connect through native encrypted WebRTC data channels; no Render server, hosted signaling service or TURN relay is used. By default Google STUN discovers direct internet routes. The **Same network only** checkbox skips STUN. Some NATs/firewalls cannot connect without a relay; this version reports failure rather than using a paid fallback. Players still use their own internet data and the host uploads snapshots to every guest. GitHub Pages has its own free-service limits.
+
+Keep the hosting tab open and the machine awake. Closing or refreshing it ends the room; there is no host migration or browser checkpoint recovery. To reconnect a guest, create a fresh invitation and complete the reply exchange in the original guest tab; its saved seat resumes automatically. Logical host/GM handoff does not move the physical hosting browser. Ending the hosted room disconnects every guest. Self-hosted Node/WebSocket play remains an optional transport.
+
+Verification: [browser-host results and limits](docs/verification/peer/README.md). Publishing the `gh-pages` branch does not suspend an existing Render service or cancel existing charges. Suspend that service in Render if it should stop serving traffic.
+
+## Individual soldier combat — 0.11 foundation
 
 This release adds persistent infantry and cavalry rosters, individual ammunition, wounds and named casualties, full three-rank volleys, moving frontline replacements, bayonet opponents, named artillery crews, fatigue and prolonged morale-driven engagements. Guns require two crew at their assigned station; walking replacements cannot fire an unready gun. Health in the inspector retains fractional injuries instead of rounding a casualty back to full health.
 
 The existing original GLB models, GPU crowd animation, [model studio](dist/studio.html), multiplayer ownership and reconnect handling remain part of the game. The sections below preserve earlier feature history. Latest checks and limits: [release verification](docs/verification/release-0.11/README.md), [combat verification](docs/verification/combined/README.md) and [performance investigation](docs/verification/performance/README.md). Eight simultaneously rendered clients on the shared test machine remain below the performance target; this release does not claim that stress case is solved.
 
-Run `npm ci` then `npm start`, and open the server address printed in the terminal. The studio is at `/studio.html` on the same server. Multiplayer clients and servers must both use protocol 9; reload old tabs after deployment. `/health` identifies version 0.11.0, the protocol and the Render commit when available.
+Run `npm ci` then `npm start`, and open the server address printed in the terminal. The studio is at `/studio.html` on the same server. Multiplayer clients and hosts must both use protocol 10; reload old tabs after deployment. `/health` identifies version 0.12.0, the protocol and the Render commit when available when using the optional Node server.
 
 Verification and limits: [test results](TEST_RESULTS.md), [performance measurements](PERFORMANCE_REPORT.md), [bug report](BUG_REPORT.md), [changelog](CHANGELOG.md), [development roadmap](DEVELOPMENT_ROADMAP.md), [asset licenses](ASSET_LICENSES.md).
 

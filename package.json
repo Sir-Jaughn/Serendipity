@@ -1,6 +1,6 @@
 {
   "name": "serendipity-corps-of-war",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": true,
   "description": "Serendipity 3D tactical battles with visible troop formations and online play up to 4v4",
   "type": "module",

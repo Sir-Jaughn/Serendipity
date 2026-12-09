@@ -1,0 +1,67 @@
+{
+  "test": "eight native WebRTC clients; renderer intentionally excluded",
+  "players": 8,
+  "units": 80,
+  "seconds": 30,
+  "simulationSeconds": 33.20000000000024,
+  "metricsStart": {
+    "sentBytes": 802501,
+    "receivedBytes": 925,
+    "fullSnapshots": 44,
+    "deltaSnapshots": 178,
+    "backpressureSkips": 44,
+    "simulationSteps": 81,
+    "simulationDebtSeconds": 0.03019999998807893,
+    "droppedSimulationSeconds": 0
+  },
+  "metricsEnd": {
+    "sentBytes": 10207988,
+    "receivedBytes": 1291,
+    "fullSnapshots": 133,
+    "deltaSnapshots": 2691,
+    "backpressureSkips": 87,
+    "simulationSteps": 741,
+    "simulationDebtSeconds": 0.007599999994038001,
+    "droppedSimulationSeconds": 0
+  },
+  "identicalBattleAt": 30.900000000000304,
+  "resumedId": "154757eb5d6296762a930f08",
+  "ownershipError": "You can only command your own corps.",
+  "owners": [
+    {
+      "id": "971d4cde353a5e2f56f8c1d2",
+      "units": 10
+    },
+    {
+      "id": "a003e3830137ae6e2751a663",
+      "units": 10
+    },
+    {
+      "id": "fd70cae72a09d95f8d38b252",
+      "units": 10
+    },
+    {
+      "id": "ab226a6e158b6ee1f0ce26c0",
+      "units": 10
+    },
+    {
+      "id": "d4f95ee0a7f02a812fcde8b5",
+      "units": 10
+    },
+    {
+      "id": "c4c9239f98dea4765866c141",
+      "units": 10
+    },
+    {
+      "id": "51d4f04b089bf652be0508e4",
+      "units": 10
+    },
+    {
+      "id": "154757eb5d6296762a930f08",
+      "units": 10
+    }
+  ],
+  "webSockets": 0,
+  "nodeRooms": 0,
+  "errors": []
+}

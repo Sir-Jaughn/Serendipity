@@ -1,5 +1,6 @@
 import {build} from 'esbuild';
 import {mkdir,copyFile} from 'node:fs/promises';
+await build({entryPoints:['peer-host.mjs'],bundle:true,minify:true,format:'esm',platform:'browser',target:'es2022',outfile:'dist/vendor/peer-host.mjs',legalComments:'eof'});
 await mkdir('dist/vendor',{recursive:true});
 await build({stdin:{contents:"export * from 'three'; export { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';",resolveDir:process.cwd()},bundle:true,minify:true,format:'esm',target:'es2020',outfile:'dist/vendor/three.mjs',legalComments:'eof'});
 await copyFile('node_modules/three/LICENSE','dist/vendor/THREE-LICENSE.txt');

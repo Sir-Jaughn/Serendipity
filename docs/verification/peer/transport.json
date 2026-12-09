@@ -1,0 +1,28 @@
+{
+  "transport": "native WebRTC data channels",
+  "players": 2,
+  "webSockets": 0,
+  "nodeRooms": 0,
+  "ownershipRejected": true,
+  "joined": [
+    {
+      "id": "59174f8a0f9581a7ba50e2e7",
+      "code": "08AEF7",
+      "players": [
+        "59174f8a0f9581a7ba50e2e7",
+        "fd0fa119b9b378113c6eb39a"
+      ],
+      "connected": true
+    },
+    {
+      "id": "fd0fa119b9b378113c6eb39a",
+      "code": "08AEF7",
+      "players": [
+        "59174f8a0f9581a7ba50e2e7",
+        "fd0fa119b9b378113c6eb39a"
+      ],
+      "connected": true
+    }
+  ],
+  "errors": []
+}

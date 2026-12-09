@@ -2,7 +2,7 @@ import {validPace,isFoot} from './dist/infantry.mjs';
 import {authority,abandon,deploymentReady,lobby,expire,DISCONNECT_GRACE_MS} from './lifecycle.mjs';
 import {validDeployment} from './dist/deployment.mjs';
 import {validNation,nationId} from './dist/nations.mjs';
-import {randomBytes} from 'node:crypto';
+import {randomHex} from './dist/identity.mjs';
 import {CLASSES,DEFAULT_ARMY,composition,TYPES,FIELD,insideField,deploymentBounds,MAPS} from './dist/data.mjs';
 import {validShape,distributeFrontage} from './dist/tactics.mjs';
 import {createBattle,stepBattle,issue,ability,active,isWagon,clamp,log,reinforce,allUnits,commandersOf,createCommander} from './dist/engine.mjs';
@@ -31,8 +31,8 @@ const isGunKind=k=>['field','heavy','howitzer'].includes(k);
 
 export class RoomManager{
  constructor({now=()=>Date.now(),maxRooms=100,graceMs=DISCONNECT_GRACE_MS}={}){this.rooms=new Map();this.now=now;this.maxRooms=maxRooms;this.graceMs=graceMs;}
- create(name){if(this.rooms.size>=this.maxRooms)fail('Server is full. Try again later.');let code;do{code=randomBytes(4).toString('hex').slice(0,6).toUpperCase();}while(this.rooms.has(code));const room={code,players:[],host:null,phase:'lobby',mapId:'hills',pace:'historical',gmEnabled:false,gmId:null,aiTakeover:true,battle:null,updated:this.now(),revision:0};this.rooms.set(code,room);const player=this.join(code,name);return {room,player};}
- join(code,name){const r=this.get(code);if(r.phase!=='lobby')fail('This match has already started.');if(r.players.filter(v=>v.team!==null).length>=8||r.players.length>=9)fail('Room is full (8 players).');const count=t=>r.players.filter(p=>p.team===t).length;const team=count(0)<=count(1)?0:1;const p={id:randomBytes(12).toString('hex'),token:randomBytes(24).toString('hex'),name:this.cleanName(name),team,nation:team?'britain':'france',blocks:['infantry','cavalry','support'],army:[...DEFAULT_ARMY],ready:false,deployed:false,connected:true,lastSeen:this.now()};r.players.push(p);r.host??=p.id;r.updated=this.now();r.revision++;return p;}
+ create(name){if(this.rooms.size>=this.maxRooms)fail('Server is full. Try again later.');let code;do{code=randomHex(4).slice(0,6).toUpperCase();}while(this.rooms.has(code));const room={code,players:[],host:null,phase:'lobby',mapId:'hills',pace:'historical',gmEnabled:false,gmId:null,aiTakeover:true,battle:null,updated:this.now(),revision:0};this.rooms.set(code,room);const player=this.join(code,name);return {room,player};}
+ join(code,name){const r=this.get(code);if(r.phase!=='lobby')fail('This match has already started.');if(r.players.filter(v=>v.team!==null).length>=8||r.players.length>=9)fail('Room is full (8 players).');const count=t=>r.players.filter(p=>p.team===t).length;const team=count(0)<=count(1)?0:1;const p={id:randomHex(12),token:randomHex(24),name:this.cleanName(name),team,nation:team?'britain':'france',blocks:['infantry','cavalry','support'],army:[...DEFAULT_ARMY],ready:false,deployed:false,connected:true,lastSeen:this.now()};r.players.push(p);r.host??=p.id;r.updated=this.now();r.revision++;return p;}
  cleanName(name){const n=typeof name==='string'?name.trim().slice(0,24):'';return n||'Commander';}
  get(code){if(typeof code!=='string'||!/^[A-F0-9]{6}$/i.test(code))fail('Enter a six-character room code.');const r=this.rooms.get(code.toUpperCase());if(!r)fail('Room not found.');return r;}
  resume(code,token){if(typeof token!=='string'||!(/^[a-f0-9]{48}$/).test(token))fail('This seat could not be restored: invalid or revoked token.');const r=this.get(code),p=r.players.find(p=>!p.departed&&p.token===token);if(!p)fail('This seat could not be restored.');p.connected=true;p.lastSeen=this.now();if(p.abandoned){p.abandoned=false;if(r.battle)allUnits(r.battle).filter(u=>u.owner===p.id&&u.abandonedAI).forEach(u=>{u.ai=false;u.abandonedAI=false;});}authority(r);r.updated=this.now();r.revision++;return {room:r,player:p};}

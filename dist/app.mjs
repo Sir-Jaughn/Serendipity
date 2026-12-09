@@ -191,6 +191,7 @@ function handleNetwork(){
  roomPhase=room.phase;renderOnline();
 }
 function renderOnline(){
+ renderPeerControls();
  if($('onlineScenario')){$('onlineScenario').disabled=!!net.room&&(net.room.host!==net.id||net.room.phase!=='lobby');$('onlineGM').disabled=$('onlineScenario').disabled;if(net.room){$('onlineScenario').value=net.room.mapId;$('onlinePace').value=net.room.pace??'historical';$('onlineTuning').hidden=net.room.pace!=='custom';
  for(const key of ['onlinePace','onlineReload','onlineAttrition'])$(key).disabled=$('onlineScenario').disabled;
  if(net.room.customPace){$('onlineReload').value=net.room.customPace.reload;$('onlineAttrition').value=net.room.customPace.attrition/.016;}$('onlineGM').checked=net.room.gmEnabled;}}
@@ -206,13 +207,37 @@ function renderOnline(){
  $('startRoom').classList.toggle('hidden',r.host!==net.id||!['lobby','result'].includes(r.phase));$('startRoom').textContent=r.phase==='result'?'Open rematch':'Start deployment';
  const n=r.players.filter(p=>p.team===0).length;
  $('startRoom').disabled=!net.connected||(r.phase==='lobby'&&(!n||!r.players.some(p=>p.team===1)||r.players.some(p=>p.team!==null&&(!p.connected||!p.ready))));
- $('leaveRoom').textContent=r.phase==='battle'?'Leave room & withdraw your corps':'Leave room';
+ $('leaveRoom').textContent=net.peer?.hosting?'End hosted room':r.phase==='battle'?'Leave room & withdraw your corps':'Leave room';
  $('lobbyHint').textContent=r.phase==='lobby'?'Each side supports 1–4 players; unequal teams are allowed. Ready locks your corps and team. Every commander must be connected and ready.':r.phase==='deployment'?'Close this room panel to place your regiments. Mark deployment ready on the battlefield.':r.phase==='battle'?'The battle continues while this panel is open. A disconnected corps holds its last orders; reconnect to resume.':r.host===net.id?'Open a rematch to return everyone to the lobby.':'Waiting for the host to open a rematch.';
 }
 function showOnline(){if(!net.inMatch)battle.paused=true;if($('muster').open)$('muster').close();renderOnline();$('onlineError').textContent='';$('online').showModal();}
 $('onlineButton').onclick=showOnline;$('closeOnline').onclick=()=>$('online').close();
 $('musterOnline').onclick=showOnline;
 $('serverOrigin').value=location.origin;
+if(net.saved()?.base&&net.saved().base!=='peer')$('onlineTransport').value='server';
+function renderPeerControls(){
+ const peer=net.room?net.base==='peer':$('onlineTransport').value==='peer';
+ $('serverConnection').hidden=peer;$('peerConnection').hidden=!peer||!!net.room&&net.connected;
+ $('peerHostControls').hidden=!net.peer?.hosting||!net.room;
+ if(net.room)$('onlineTransport').value=peer?'peer':'server';
+ $('copyRoomLink').disabled=peer&&!net.peer?.hosting;
+ $('copyRoomLink').textContent=peer?'Create browser invitation':'Copy invitation link';
+ $('leaveRoom').textContent=net.peer?.hosting?'End hosted room':'Leave room';
+}
+$('onlineTransport').onchange=renderOnline;
+function peerName(){const name=$('playerName').value.trim();if(!name)throw Error('Enter your commander name.');return name;}
+async function peerAction(button,operation){
+ button.disabled=true;text($('onlineError'),'Preparing direct connection…');
+ try{await operation();}catch(error){text($('onlineError'),error.message);}finally{button.disabled=false;renderOnline();}
+}
+function peerLink(offer){const url=new URL(location.href);url.search='';url.hash='peer='+encodeURIComponent(offer);return url.href;}
+$('peerCreateRoom').onclick=()=>peerAction($('peerCreateRoom'),async()=>{await net.connect('peer',{type:'create',name:peerName(),lanOnly:$('peerLanOnly').checked});text($('onlineError'),'Keep this hosting tab open for the match.');});
+$('peerJoinRoom').onclick=()=>peerAction($('peerJoinRoom'),async()=>{const answer=await net.connect('peer',{type:'join',name:peerName(),offer:$('peerOfferInput').value.trim(),lanOnly:$('peerLanOnly').checked});$('peerReplyOutput').value=answer;text($('onlineError'),'Copy your reply and send it to the host.');});
+$('makePeerInvite').onclick=()=>peerAction($('makePeerInvite'),async()=>{$('peerHostControls').open=true;$('peerInviteOutput').value=await net.peer.invitation();$('peerAnswerInput').value='';text($('onlineError'),'Send this invitation to one player, then paste their reply below.');});
+$('acceptPeerReply').onclick=()=>peerAction($('acceptPeerReply'),async()=>{await net.peer.accept($('peerAnswerInput').value.trim());$('peerHostControls').open=false;text($('onlineError'),'Reply accepted. Waiting for the direct connection.');});
+async function copyPeer(value,message){if(!value)throw Error('Create the invitation or reply first.');try{await navigator.clipboard.writeText(value);text($('onlineError'),message);}catch{text($('onlineError'),'Clipboard unavailable. Select the text and copy it manually.');}}
+$('copyPeerInvite').onclick=()=>copyPeer($('peerInviteOutput').value?peerLink($('peerInviteOutput').value):'','Invitation link copied.').catch(e=>text($('onlineError'),e.message));
+$('copyPeerReply').onclick=()=>copyPeer($('peerReplyOutput').value,'Reply copied. Send it to the host.').catch(e=>text($('onlineError'),e.message));
 async function connectRoom(type){
  $('onlineError').textContent='Connecting…';const name=$('playerName').value.trim();
  if(!name){$('onlineError').textContent='Enter your commander name.';return;}
@@ -220,7 +245,7 @@ async function connectRoom(type){
  try{await net.connect($('serverOrigin').value,{type,name,code});}catch(e){$('onlineError').textContent=e.message;}
 }
 $('createRoom').onclick=()=>connectRoom('create');$('joinRoom').onclick=()=>connectRoom('join');
-$('resumeRoom').onclick=()=>net.resume().catch(e=>{$('onlineError').textContent=e.message;});
+$('resumeRoom').onclick=async()=>{try{await net.resume($('peerOfferInput').value.trim()||undefined);}catch(e){$('onlineError').textContent=e.message;}};
 $('chooseTeam').onchange=()=>net.send({type:'configure',nation:net.player.nation,team:Number($('chooseTeam').value),blocks:net.player.blocks,army:net.player.army});
 $('chooseNation').onchange=()=>net.send({type:'configure',nation:$('chooseNation').value,team:net.player.team,blocks:net.player.blocks,army:net.player.army});
 $('nationSelect').onchange=renderMuster;
@@ -228,7 +253,7 @@ $('editOnlineCorps').onclick=()=>{$('nationSelect').value=net.player.nation;bloc
 $('readyRoom').onclick=()=>{net.send({type:'ready',ready:!net.player.ready});};
 $('startRoom').onclick=()=>net.send({type:net.room.phase==='result'?'rematch':'start'});
 $('leaveRoom').onclick=()=>net.leave();
-$('copyRoomLink').onclick=async()=>{const url=new URL(net.base);url.searchParams.set('room',net.room.code);try{await navigator.clipboard.writeText(url.href);$('onlineError').textContent='Invitation copied: '+url.href;}catch{$('onlineError').textContent='Invitation: '+url.href;}};
+$('copyRoomLink').onclick=async()=>{if(net.peer){$('makePeerInvite').click();return;}const url=new URL(net.base);url.searchParams.set('room',net.room.code);try{await navigator.clipboard.writeText(url.href);$('onlineError').textContent='Invitation copied: '+url.href;}catch{$('onlineError').textContent='Invitation: '+url.href;}};
 $('zoomIn').onclick=()=>field.view.distance=Math.max(10,field.view.distance*.8);
 $('zoomOut').onclick=()=>field.view.distance=Math.min(650,field.view.distance*1.25);
 $('resetCamera').onclick=()=>field.reset(myTeam());
@@ -257,6 +282,7 @@ for(const [id,dx,dy]of [['panLeft',80,0],['panRight',-80,0],['panUp',0,80],['pan
 updateSoundControls();
 $('hideInspector').onclick=()=>{selected.clear();commanderSelected=false;updateUI();};
 buildTray();updateUI();resize();requestAnimationFrame(frame);
+const peerOffer=new URLSearchParams(location.hash.slice(1)).get('peer');if(peerOffer){$('onlineTransport').value='peer';$('peerOfferInput').value=peerOffer;showOnline();}
 const invite=new URL(location.href).searchParams.get('room');if(invite){$('roomCode').value=invite.toUpperCase();showOnline();}else openMuster();
 // Public, read-only diagnostics for browser QA.
 window.serendipity={camera:()=>({...field.view}),renderer:()=>field.diagnostics(),network:()=>({...net.stats}),audio:()=>({unlocked:sound.unlocked,muted:sound.muted,musicPlaying:sound.music?!sound.music.paused:false,samples:sound.samples?.diagnostics()??null}),snapshot:()=>({phase:battle.phase,paused:battle.paused,pace:battle.pace,time:battle.time,result:battle.result,selected:[...selected],corpses:battle.corpses?.length??0,commanders:commandersOf(battle).map(c=>({id:c.id,hp:c.hp,x:c.x,y:c.y,routed:c.routed})),units:battle.units.map(u=>({id:u.id,kind:u.kind,nation:u.nation,owner:u.owner,strength:strength(u),rounds:u.rounds,spent:u.spent,ammo:u.ammo,stock:u.stock,crew:u.crew?.manpower,combatMode:u.combatMode,skirmish:u.skirmish,running:u.running,grenades:u.grenades,abilityCooldown:u.abilityCooldown,team:u.team,hp:u.hp,morale:u.morale,x:u.x,y:u.y,routed:u.routed,angle:u.angle,formation:u.formation,columns:u.columns,frontage:u.frontage,lastShot:u.lastShot,lastMelee:u.lastMelee}))})};

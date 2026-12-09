@@ -1,0 +1,26 @@
+{
+  "origin": "http://127.0.0.1:59230",
+  "players": 2,
+  "units": 20,
+  "owners": 2,
+  "phase": "battle",
+  "webSockets": [],
+  "nodeRooms": 0,
+  "host": {
+    "receivedBytes": 97910,
+    "sentBytes": 149,
+    "latency": 1,
+    "host": {
+      "sentBytes": 191558,
+      "receivedBytes": 394,
+      "fullSnapshots": 9,
+      "deltaSnapshots": 105,
+      "backpressureSkips": 9,
+      "simulationSteps": 121,
+      "simulationDebtSeconds": 0.008599999994039265,
+      "droppedSimulationSeconds": 0
+    }
+  },
+  "errors": [],
+  "hostEndDisconnectsGuest": true
+}
